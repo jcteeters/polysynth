@@ -1,9 +1,11 @@
 #pragma once
 
 #include <array>
+#include <vector>
 
 #include "analysis/analyzer.hpp"
 #include "params.hpp"
+#include "scope/scope.hpp"
 #include "synth/voice_manager.hpp"
 
 namespace polysynth {
@@ -46,6 +48,12 @@ class Engine {
   [[nodiscard]] const SpectrumBands& getSpectrum() const { return analyzer_.spectrum(); }
   [[nodiscard]] const Chroma& getChroma() const { return analyzer_.chroma(); }
 
+  /// Builds a new oscilloscope frame from the analysed audio, locked to
+  /// the lowest detected note. Call at display rate (~60 Hz), on the
+  /// analysis thread.
+  const ScopeFrame& getScopeFrame();
+  void setScopeSettings(const ScopeSettings& settings) { scope_.setSettings(settings); }
+
  private:
   void renderChunk(float* out, int n);
   void updateSmoothing();
@@ -54,6 +62,8 @@ class Engine {
   std::array<float, kParamCount> params_{};
   VoiceManager voices_;
   Analyzer analyzer_;
+  Scope scope_;
+  std::vector<float> scopeHistory_;  // sized once in the constructor
   VoiceParams voiceParams_;
   int untilNextUpdate_ = 0;      // samples left in the current control chunk
   float smoothCutoffLog2_ = 0.0f;  // cutoff, smoothed on a log scale

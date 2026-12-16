@@ -29,6 +29,7 @@ void Analyzer::prepare(double sampleRate) {
   sinceLastRun_ = 0;
   std::fill(history_.begin(), history_.end(), 0.0f);
   writeIndex_ = 0;
+  samplesSeen_ = 0;
   notes_.reset();
   chords_.reset();
   chroma_ = {};
@@ -42,6 +43,7 @@ void Analyzer::push(const float* in, int n) {
     writeIndex_ = (writeIndex_ + 1) % history_.size();
   }
   sinceLastRun_ += n;
+  samplesSeen_ += static_cast<std::uint64_t>(n);
 }
 
 bool Analyzer::analyze(const float* in, int n) {
@@ -79,16 +81,6 @@ void Analyzer::run() {
   chords_.update(matchChord(chroma_, bass));
   readout_ = readoutText(chords_.chord(), stable);
   updateBands();
-}
-
-float Analyzer::fundamentalHz() const {
-  const DetectedNotes& n = notes_.notes();
-  const DetectedNote* strongest = nullptr;
-  for (int i = 0; i < n.count; ++i) {
-    const DetectedNote& note = n.items[static_cast<std::size_t>(i)];
-    if (!strongest || note.magnitude > strongest->magnitude) strongest = &note;
-  }
-  return strongest ? strongest->hz : 0.0f;
 }
 
 void Analyzer::updateBands() {

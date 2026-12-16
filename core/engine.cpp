@@ -19,7 +19,8 @@ float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 
 }  // namespace
 
-Engine::Engine(double sampleRate) : analyzer_(sampleRate) {
+Engine::Engine(double sampleRate)
+    : analyzer_(sampleRate), scopeHistory_(static_cast<std::size_t>(analyzer_.capacity())) {
   for (std::size_t i = 0; i < kParamCount; ++i) params_[i] = kParamSpecs[i].defaultValue;
   prepare(sampleRate);
 }
@@ -28,6 +29,7 @@ void Engine::prepare(double sampleRate) {
   sampleRate_ = sampleRate;
   voices_.prepare(sampleRate);
   analyzer_.prepare(sampleRate);
+  scope_.prepare(sampleRate);
   voices_.setVoiceLimit(static_cast<int>(param(ParamId::Voices)));
   gainCoefficient_ = static_cast<float>(1.0 - std::exp(-1.0 / (kSmoothingSeconds * sampleRate)));
   chunkCoefficient_ = static_cast<float>(1.0 - std::exp(-kChunk / (kSmoothingSeconds * sampleRate)));
@@ -74,6 +76,16 @@ void Engine::process(float* out, int n) {
     n -= count;
     untilNextUpdate_ -= count;
   }
+}
+
+const ScopeFrame& Engine::getScopeFrame() {
+  const int count = static_cast<int>(scopeHistory_.size());
+  analyzer_.latest(scopeHistory_.data(), count);
+  const DetectedNotes& notes = analyzer_.notes();
+  std::array<float, kMaxNotes> noteHz{};
+  for (int i = 0; i < notes.count; ++i) noteHz[static_cast<std::size_t>(i)] = notes.items[static_cast<std::size_t>(i)].hz;
+  return scope_.update(scopeHistory_.data(), count, analyzer_.samplesSeen(),
+                       std::span<const float>(noteHz.data(), static_cast<std::size_t>(notes.count)));
 }
 
 void Engine::renderChunk(float* out, int n) {

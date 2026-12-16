@@ -172,3 +172,41 @@ actually happened.
   the 1600-sample hop. The overshoot now carries to the next run.
 - Spectrum display: 96 log-spaced bands, 30 Hz–8 kHz, as 0–1 over an 80 dB
   range, so neither UI has to touch the 8193 raw bins.
+
+## Oscilloscope
+
+- Shared by both front ends: `Engine::getScopeFrame()` returns 512 points,
+  auto-gained, ready to draw. Called at display rate on the analysis side.
+- **Window:** 20 ms by default (the time/div zoom), snapped to a whole number
+  of periods of the *lowest* detected note when a pitch is known, so the
+  trace starts and ends at the same point of the cycle.
+- **Auto-gain** toward 90% of the height (up to 40 dB for a quiet mic),
+  fast when the signal gets louder, slow when it gets quieter; light
+  smoothing (30%) against the previous frame.
+- **Problem: chords wouldn't hold still.** A plain rising-zero-crossing
+  trigger was rock solid for single notes and useless for chords. Three
+  layers of cause, found one at a time:
+  1. A chord crosses zero several times per cycle, and which crossing comes
+     last changes every frame. Fix: find crossings on a copy band-passed at
+     the lowest note, which marks that note's cycle only.
+  2. Still jumping. An equal-tempered chord's *shape* doesn't repeat every
+     period of its root: E4 runs 1.26 cycles per C4 cycle. Frames 800
+     samples apart are 4 or 5 periods of C4; after 4 periods E is only 0.04
+     of a cycle further on, after 5 it is 0.30, so the shape jumped whenever
+     the gap was 5. Fix: work out from the detected notes how many root
+     periods the chord takes to (nearly) repeat (4 for a major triad, which
+     is close to 4:5:6; 10 for a minor), and only move the trigger by whole
+     repeats, tracked in absolute sample positions.
+  3. Still occasional jumps. A trace showed the Q = 1 band-pass let E and G
+     straight through (they're only 1.26× and 1.5× the root), so its
+     crossings weren't evenly spaced and sometimes no crossing sat a whole
+     repeat after the last trigger. Fix: once locked, *predict* the trigger
+     (last trigger + whole repeats, using the measured period, which is
+     good to 0.3 cents) and pull it 20% toward the nearest crossing of a
+     narrower Q = 6 band-pass: a small phase-locked loop. A bug found on the
+     way: crossings at the start of the search region were dropped because
+     the noise check couldn't look back past it.
+  Result over 2 s of C major at 60 frames/s: mean frame-to-frame change
+  0.07 (sine) / 0.11 (saw), against 0.22 / 0.19 locking to the root alone;
+  no frame jumps. What's left is the equal-tempered beating itself, which a
+  hardware scope shows too. An exact 4:5:6 chord holds completely still.

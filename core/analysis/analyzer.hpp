@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "analysis/chords.hpp"
@@ -43,15 +44,14 @@ class Analyzer {
   void latest(float* out, int n) const;
   [[nodiscard]] int capacity() const { return static_cast<int>(history_.size()); }
   [[nodiscard]] double sampleRate() const { return sampleRate_; }
+  /// Samples pushed since prepare(): the absolute position of the newest + 1.
+  [[nodiscard]] std::uint64_t samplesSeen() const { return samplesSeen_; }
 
   [[nodiscard]] const DetectedNotes& notes() const { return notes_.notes(); }
   [[nodiscard]] const Chord& chord() const { return chords_.chord(); }
   [[nodiscard]] const Chroma& chroma() const { return chroma_; }
   [[nodiscard]] const SpectrumBands& spectrum() const { return bands_; }
   [[nodiscard]] const Label& readout() const { return readout_; }
-
-  /// Fundamental of the strongest stable note in Hz, or 0 (for the scope).
-  [[nodiscard]] float fundamentalHz() const;
 
  private:
   void updateBands();
@@ -63,6 +63,7 @@ class Analyzer {
 
   std::vector<float> history_;  // ring buffer
   std::size_t writeIndex_ = 0;
+  std::uint64_t samplesSeen_ = 0;
   std::vector<float> frame_;    // the latest frame, unrolled
 
   Spectrum spectrum_;

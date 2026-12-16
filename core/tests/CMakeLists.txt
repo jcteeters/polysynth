@@ -17,6 +17,7 @@ add_executable(core_tests
   fft_test.cpp
   notes_test.cpp
   oscillator_test.cpp
+  scope_test.cpp
   svf_test.cpp
   voice_manager_test.cpp
 )
