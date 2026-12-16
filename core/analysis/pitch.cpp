@@ -6,7 +6,8 @@
 namespace polysynth {
 
 namespace {
-constexpr std::array<std::string_view, 12> kNames{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+// The spellings most chord charts use: sharps for C# and F#, flats otherwise.
+constexpr std::array<std::string_view, 12> kNames{"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 }
 
 double hzToMidi(double hz) { return 69.0 + 12.0 * std::log2(hz / 440.0); }

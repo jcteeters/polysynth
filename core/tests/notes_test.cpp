@@ -16,6 +16,7 @@ TEST(Pitch, NamesNotesWithOctaves) {
   EXPECT_EQ(std::string(noteLabel(64).data()), "E4");
   EXPECT_EQ(std::string(noteLabel(61).data()), "C#4");
   EXPECT_EQ(std::string(noteLabel(21).data()), "A0");
+  EXPECT_EQ(std::string(noteLabel(70).data()), "Bb4");
   EXPECT_EQ(std::string(noteLabel(108).data()), "C8");
   EXPECT_DOUBLE_EQ(hzToMidi(440.0), 69.0);
   EXPECT_EQ(pitchClassName(-1), "B");

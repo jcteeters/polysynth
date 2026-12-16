@@ -134,3 +134,21 @@ actually happened.
 - Known limit: a note doubled at an exact octave above a louder note can be
   absorbed as its 2nd harmonic. The pitch class is the same, so chords are
   unaffected.
+
+## Chroma and chords
+
+- **Chroma** is built from the detected notes, not raw peaks: a C's strong
+  3rd harmonic would otherwise add a G that nobody played. Normalised so
+  the strongest pitch class is 1.
+- **Matching:** every root × 10 templates (maj, min, dim, aug, sus2, sus4,
+  maj7, m7, 7, m7b5). All chord tones must be present (chroma ≥ 0.15); the
+  score is chroma inside the chord minus chroma outside it, with at most one
+  extra pitch class (so Cadd9 still reads C). Two notes are not a chord.
+- **Ties** are real, not edge cases: augmented triads are symmetric,
+  C–D–G is both Csus2 and Gsus4, and A–C–E–G is Am7 (C6 isn't a template).
+  The bass note breaks the tie, which is also how a player would name it.
+  A bass that isn't the root gives a slash chord and an inversion number.
+- **Spelling:** chord-chart names (C#, Eb, F#, Ab, Bb), so a C7 over its
+  seventh reads C7/Bb rather than C7/A#. Not key-aware.
+- The readout text (chord, single note name, or an em dash) is decided in
+  the core so the desktop and web readouts always agree.

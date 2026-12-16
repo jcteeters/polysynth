@@ -3,6 +3,7 @@
 # allocates, locks or does I/O.
 
 add_library(polysynth_core STATIC
+  analysis/chords.cpp
   analysis/fft.cpp
   analysis/notes.cpp
   analysis/peaks.cpp

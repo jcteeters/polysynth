@@ -11,7 +11,8 @@ namespace polysynth {
 /// Pitch class 0-11 (C = 0) of a MIDI note.
 [[nodiscard]] constexpr int pitchClass(int midi) { return ((midi % 12) + 12) % 12; }
 
-/// "C", "C#", ... "B" for a pitch class. Sharps throughout.
+/// "C", "C#", "D", "Eb", ... "B" for a pitch class: the usual chord-chart
+/// spellings (C#, Eb, F#, Ab, Bb), not key-aware.
 [[nodiscard]] std::string_view pitchClassName(int pitchClass);
 
 /// Short fixed-size text, so labels can cross into JavaScript or a GUI
