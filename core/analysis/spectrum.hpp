@@ -13,17 +13,23 @@ namespace polysynth {
 /// the frame exactly from smearing across the whole spectrum.
 void hannWindow(float* out, std::size_t n);
 
-/// Windowed magnitude spectrum of a fixed-size frame.
+/// Windowed, zero-padded magnitude spectrum of a fixed-size frame.
+///
+/// The frame is windowed and then padded with zeros to `zeroPad` times its
+/// length before the FFT. Padding adds no resolution (that comes from the
+/// frame length) but samples the spectrum more finely, which makes the
+/// interpolated peak frequencies more accurate, especially for low notes.
 ///
 /// Buffers are allocated once in the constructor; `compute` allocates
-/// nothing. Magnitudes are scaled so a sine of amplitude A centred on a
-/// bin reads A.
+/// nothing. Magnitudes are scaled so a sine of amplitude A reads A at its
+/// peak.
 class Spectrum {
  public:
-  explicit Spectrum(std::size_t frameSize);
+  explicit Spectrum(std::size_t frameSize, std::size_t zeroPad = 2);
 
-  [[nodiscard]] std::size_t frameSize() const { return fft_.size(); }
-  [[nodiscard]] std::size_t binCount() const { return magnitudes_.size(); }  // N/2 + 1
+  [[nodiscard]] std::size_t frameSize() const { return window_.size(); }
+  [[nodiscard]] std::size_t fftSize() const { return fft_.size(); }
+  [[nodiscard]] std::size_t binCount() const { return magnitudes_.size(); }  // fftSize/2 + 1
 
   /// Windows `frameSize()` samples, transforms them, and stores magnitudes.
   void compute(const float* frame);

@@ -109,3 +109,28 @@ actually happened.
 - Periodic Hann window; magnitudes are scaled so a sine of amplitude A reads
   A in its bin (the window's average is 0.5, and a sine puts N/2 into its
   bin).
+
+## Note detection
+
+- **Frame:** 8192 samples (171 ms at 48 kHz), Hann-windowed and zero-padded
+  to 16384 before the FFT.
+- **Peaks:** local maxima above an absolute floor (−54 dBFS) and 34 dB
+  below the strongest, between 25 Hz and 5 kHz. Each is refined with a
+  parabola through the log magnitudes of the peak bin and its neighbours.
+- **Problem: low notes were up to 3 cents off.** Without padding, B1–D2
+  missed the 2-cent test by up to 2.4 cents: they sit only ~10 bins above
+  0 Hz, where the parabola fits worst. Zero-padding 2× (finer sampling of
+  the same spectrum, no extra resolution) cut the worst error across
+  A1–C7 from 2.98 to 0.29 cents. The test now requires 1 cent.
+- **Harmonic suppression** (a harmonic sieve, chosen over a harmonic product
+  spectrum because HPS finds one fundamental and this needs several):
+  peaks are taken lowest first, and a peak within 35 cents of the n-th
+  harmonic of a note already found is dropped as that harmonic unless it is
+  louder than `2/n` of that note (capped at 1). Louder peaks are real notes,
+  so a G4 played over C3 (its 3rd harmonic) still shows.
+- **Problem: phantom high notes.** The first version only checked the first
+  16 harmonics, and a low saw has strong harmonics up to 5 kHz (C3 × 17 =
+  2224 Hz read as C#7). The check now covers every harmonic in range.
+- Known limit: a note doubled at an exact octave above a louder note can be
+  absorbed as its 2nd harmonic. The pitch class is the same, so chords are
+  unaffected.

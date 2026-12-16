@@ -79,7 +79,7 @@ TEST(HannWindow, IsZeroAtTheStartAndAveragesOneHalf) {
 
 TEST(Spectrum, ASineReadsItsAmplitudeInItsBin) {
   constexpr std::size_t n = 4096;
-  Spectrum s(n);
+  Spectrum s(n, 1);  // no padding: the sine sits exactly on bin 200
   std::vector<float> frame(n);
   for (std::size_t i = 0; i < n; ++i)
     frame[i] = 0.6f * static_cast<float>(std::sin(2.0 * std::numbers::pi * 200.0 * static_cast<double>(i) / n));
@@ -90,4 +90,17 @@ TEST(Spectrum, ASineReadsItsAmplitudeInItsBin) {
   EXPECT_EQ(peak, 200);
   EXPECT_NEAR(m[200], 0.6f, 1e-3f);
   EXPECT_LT(m[210], 1e-4f);  // Hann sidelobes fall away fast
+}
+
+TEST(Spectrum, ZeroPaddingSamplesTheSameSpectrumMoreFinely) {
+  constexpr std::size_t n = 1024;
+  std::vector<float> frame(n);
+  for (std::size_t i = 0; i < n; ++i)
+    frame[i] = 0.5f * static_cast<float>(std::sin(2.0 * std::numbers::pi * 40.0 * static_cast<double>(i) / n));
+  Spectrum plain(n, 1), padded(n, 2);
+  plain.compute(frame.data());
+  padded.compute(frame.data());
+  ASSERT_EQ(padded.binCount(), 2 * n / 2 + 1);
+  for (std::size_t k = 0; k < plain.binCount(); ++k)  // every other padded bin is an original bin
+    EXPECT_NEAR(padded.magnitudes()[2 * k], plain.magnitudes()[k], 1e-4f) << "bin " << k;
 }

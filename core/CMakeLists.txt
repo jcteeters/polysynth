@@ -4,6 +4,9 @@
 
 add_library(polysynth_core STATIC
   analysis/fft.cpp
+  analysis/notes.cpp
+  analysis/peaks.cpp
+  analysis/pitch.cpp
   analysis/spectrum.cpp
   synth/adsr.cpp
   synth/oscillator.cpp
