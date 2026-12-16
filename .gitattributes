@@ -1,0 +1,3 @@
+# LF everywhere, so Windows, macOS and CI builds see identical files.
+* text=auto eol=lf
+*.wasm binary
