@@ -51,7 +51,7 @@ void SynthProcessor::syncParameters() {
   for (std::size_t i = 0; i < kParamCount; ++i) {
     const auto id = static_cast<ParamId>(i);
     const float value = paramValues_[i]->load(std::memory_order_relaxed);
-    if (value != engine_.param(id)) {
+    if (!juce::exactlyEqual(value, engine_.param(id))) {  // skip values that haven't changed
       engine_.setParam(id, value);
     }
   }
