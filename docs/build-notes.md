@@ -50,3 +50,16 @@ actually happened.
 - A new note attacks from the current level, so retriggering or stealing a
   voice never jumps in amplitude. Changing sustain while a key is held
   glides at the decay rate instead of jumping.
+
+## Polyphony
+
+- A fixed `std::array` of 16 voices (the limit can be lowered), so nothing
+  is allocated while playing. Each voice is oscillator → envelope × velocity,
+  and voices are mixed by adding them.
+- Voice stealing order: the same note (retrigger it), an idle voice, the
+  quietest releasing voice, then the oldest held voice. Taking the quietest
+  release first means the steal is usually inaudible; only when every voice
+  is held does an old note get cut.
+- A stolen voice keeps its oscillator phase and its envelope attacks from
+  the current level, so the hand-over doesn't click. Only an idle voice
+  restarts its waveform at phase 0.
