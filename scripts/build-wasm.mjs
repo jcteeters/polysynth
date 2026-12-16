@@ -51,7 +51,8 @@ function emsdkEnv() {
 }
 
 const env = emsdkEnv();
-const emcc = spawnSync("emcc", ["--version"], { env, encoding: "utf8", shell: process.platform === "win32" });
+// emcc is a .bat on Windows, which only runs through a shell; pass one string.
+const emcc = spawnSync("emcc --version", { env, encoding: "utf8", shell: true });
 const version = /\) (\d+\.\d+\.\d+)/.exec(emcc.stdout ?? "")?.[1];
 if (version !== pinnedVersion) {
   console.error(`Emscripten ${pinnedVersion} is required, found ${version ?? "none"}.`);
@@ -73,7 +74,9 @@ if (!existsSync(join(siteRoot, "package.json"))) {
 const outDir = join(siteRoot, "public", "wasm", "synth");
 mkdirSync(outDir, { recursive: true });
 copyFileSync(join(repoRoot, "build", "wasm", "web", "polysynth.wasm"), join(outDir, "polysynth.wasm"));
-copyFileSync(join(repoRoot, "web", "worklet.js"), join(outDir, "worklet.js"));
+// LF endings whatever the checkout uses, so local and CI copies match byte for byte.
+const worklet = readFileSync(join(repoRoot, "web", "worklet.js"), "utf8").replace(/\r\n/g, "\n");
+writeFileSync(join(outDir, "worklet.js"), worklet);
 
 const git = (gitArgs) => spawnSync("git", gitArgs, { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
 const build = {
