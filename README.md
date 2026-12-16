@@ -16,6 +16,8 @@ decisions made so far.
 | `core/tests/` | GoogleTest suite for the core. |
 | `juce_app/processor/` | The JUCE AudioProcessor: MIDI, parameters, and the analysis thread. |
 | `juce_app/ui/` | The JUCE editor: oscilloscope, chord readout, keyboard, controls, spectrum, chroma. |
+| `web/` | The WebAssembly module's C API, the AudioWorklet that runs it, and a Node smoke test. |
+| `scripts/` | `build-wasm.mjs`: builds the module and copies it into the portfolio site. |
 | `docs/` | Build notes. |
 
 ## Build and test the core
@@ -41,3 +43,14 @@ cmake --build --preset windows
 The Standalone app and plugins end up in
 `build/<preset>/juce_app/PolySynth_artefacts/Release/`. CI builds both and
 uploads them as artifacts.
+
+## Build the WebAssembly module
+
+Needs the Emscripten SDK at the version in `web/EMSDK_VERSION` (in
+`~/emsdk`, or set `EMSDK`), Ninja and Node.
+
+```
+node scripts/build-wasm.mjs --no-copy   # build only
+node web/smoke_test.mjs                 # check it without a browser
+node scripts/build-wasm.mjs             # build and copy into ../cs-projects
+```
