@@ -1,11 +1,9 @@
 #pragma once
 
 #include <array>
-#include <vector>
 
-#include "analysis/analyzer.hpp"
+#include "detector.hpp"
 #include "params.hpp"
-#include "scope/scope.hpp"
 #include "synth/voice_manager.hpp"
 
 namespace polysynth {
@@ -15,8 +13,9 @@ namespace polysynth {
 ///
 /// Real-time safe: after construction nothing allocates, locks or does I/O.
 /// Synthesis (notes, params, process) and analysis (analyze and the
-/// getters) share no state: each half must stay on one thread, but the two
-/// halves may run on different threads.
+/// getters, which forward to a Detector) share no state, so the two halves
+/// may run on different threads. A front end that wants that split can also
+/// own a separate Detector, as the JUCE app does.
 class Engine {
  public:
   explicit Engine(double sampleRate = 48000.0);
@@ -40,19 +39,18 @@ class Engine {
   /// Feeds audio to the detector: the synth's own output or an external
   /// input such as a microphone. Runs detection about 30 times a second;
   /// returns true when the results below changed.
-  bool analyze(const float* in, int n) { return analyzer_.analyze(in, n); }
+  bool analyze(const float* in, int n) { return detector_.analyze(in, n); }
 
-  [[nodiscard]] const DetectedNotes& getDetectedNotes() const { return analyzer_.notes(); }
-  [[nodiscard]] const Chord& getChord() const { return analyzer_.chord(); }
-  [[nodiscard]] const Label& getReadout() const { return analyzer_.readout(); }
-  [[nodiscard]] const SpectrumBands& getSpectrum() const { return analyzer_.spectrum(); }
-  [[nodiscard]] const Chroma& getChroma() const { return analyzer_.chroma(); }
+  [[nodiscard]] const DetectedNotes& getDetectedNotes() const { return detector_.notes(); }
+  [[nodiscard]] const Chord& getChord() const { return detector_.chord(); }
+  [[nodiscard]] const Label& getReadout() const { return detector_.readout(); }
+  [[nodiscard]] const SpectrumBands& getSpectrum() const { return detector_.spectrum(); }
+  [[nodiscard]] const Chroma& getChroma() const { return detector_.chroma(); }
 
   /// Builds a new oscilloscope frame from the analysed audio, locked to
-  /// the lowest detected note. Call at display rate (~60 Hz), on the
-  /// analysis thread.
-  const ScopeFrame& getScopeFrame();
-  void setScopeSettings(const ScopeSettings& settings) { scope_.setSettings(settings); }
+  /// the lowest detected note. Call at display rate (~60 Hz).
+  const ScopeFrame& getScopeFrame() { return detector_.scopeFrame(); }
+  void setScopeSettings(const ScopeSettings& settings) { detector_.setScopeSettings(settings); }
 
  private:
   void renderChunk(float* out, int n);
@@ -61,9 +59,7 @@ class Engine {
   double sampleRate_ = 48000.0;
   std::array<float, kParamCount> params_{};
   VoiceManager voices_;
-  Analyzer analyzer_;
-  Scope scope_;
-  std::vector<float> scopeHistory_;  // sized once in the constructor
+  Detector detector_;
   VoiceParams voiceParams_;
   int untilNextUpdate_ = 0;      // samples left in the current control chunk
   float smoothCutoffLog2_ = 0.0f;  // cutoff, smoothed on a log scale
