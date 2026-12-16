@@ -78,3 +78,19 @@ actually happened.
   8 kHz). Not a bug: the bilinear transform puts a zero at Nyquist, so near
   it the digital filter falls faster than the analog one. Measuring the
   slope three to four octaves above a 100 Hz cutoff gives 12 dB.
+
+## Engine API
+
+- `core/engine.hpp` is the one header the front ends include: `noteOn`,
+  `noteOff`, `setParam(id, value)`, `process(out, n)`. Analysis getters are
+  added with the analysis code.
+- `core/params.hpp` is a single table of every parameter (id, label, unit,
+  range, default, integer, log scale). The JUCE parameter layout and the web
+  sliders are both generated from it, so a range is never defined twice.
+- Parameter changes are smoothed (20 ms): master gain per sample, the filter
+  cutoff on a log scale every 32-sample control chunk. The chunk position
+  carries across calls, so **the output is bit-identical whatever block size
+  the host uses**; a test renders the same notes as one 4000-sample block
+  and as blocks of 1, 7, 128, 13, 512 and 3339 samples.
+- The mix goes through `tanh` after the master gain: transparent at normal
+  levels, and 16 full-volume squares can't exceed ±1.

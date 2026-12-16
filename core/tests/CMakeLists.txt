@@ -11,6 +11,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(core_tests
   adsr_test.cpp
+  engine_test.cpp
   oscillator_test.cpp
   svf_test.cpp
   voice_manager_test.cpp
