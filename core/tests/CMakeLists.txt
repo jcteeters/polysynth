@@ -11,8 +11,13 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(core_tests
   adsr_test.cpp
+  analyzer_test.cpp
+  chords_test.cpp
   engine_test.cpp
+  fft_test.cpp
+  notes_test.cpp
   oscillator_test.cpp
+  scope_test.cpp
   svf_test.cpp
   voice_manager_test.cpp
 )

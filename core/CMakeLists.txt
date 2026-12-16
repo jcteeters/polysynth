@@ -3,11 +3,20 @@
 # allocates, locks or does I/O.
 
 add_library(polysynth_core STATIC
+  analysis/analyzer.cpp
+  analysis/chords.cpp
+  analysis/fft.cpp
+  analysis/notes.cpp
+  analysis/peaks.cpp
+  analysis/pitch.cpp
+  analysis/smoothing.cpp
+  analysis/spectrum.cpp
   synth/adsr.cpp
   synth/oscillator.cpp
   synth/svf.cpp
   synth/voice.cpp
   synth/voice_manager.cpp
+  scope/scope.cpp
   engine.cpp
 )
 target_include_directories(polysynth_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
