@@ -17,6 +17,7 @@ add_library(polysynth_core STATIC
   synth/voice.cpp
   synth/voice_manager.cpp
   scope/scope.cpp
+  detector.cpp
   engine.cpp
 )
 target_include_directories(polysynth_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
