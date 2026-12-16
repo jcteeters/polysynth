@@ -250,3 +250,40 @@ actually happened.
   rounded cards. The keyboard shows played keys filled white and detected
   notes as a ring and a dot, so a wrong detection is visible at a glance
   without colour.
+
+## WebAssembly module
+
+- **A bare .wasm, no glue.** `web/wasm_api.cpp` wraps one `Engine` in
+  plain C functions (`ps_init`, `ps_note_on`, `ps_process`, `ps_analyze`,
+  `ps_readout`, `ps_scope_frame`...). It's built with `-sSTANDALONE_WASM
+  --no-entry`, and the result imports nothing at all, so the AudioWorklet
+  can instantiate it directly with an empty import object. Exports are
+  marked with clang's `export_name` attribute, so the file includes no
+  Emscripten headers.
+- **Fixed memory (8 MB, no growth).** Typed-array views into the module's
+  memory never go stale, and no SharedArrayBuffer is needed, so the site
+  needs no special COOP/COEP headers. The page compiles the module and
+  passes the `WebAssembly.Module` to the worklet in `processorOptions`.
+- **One instance, on the heap.** The analyser's buffers are far bigger than
+  the 64 KB stack, and a single global instance means no raw object
+  pointers are handed to JavaScript.
+- **Parameters come from the core here too.** The worklet reads the
+  parameter table out of the module (`ps_param_id`, `ps_param_min`...) and
+  sends it to the page, so the web sliders can't drift from the JUCE ones.
+- **Worklet.** Each 128-sample block it renders the synth, copies it to
+  every output channel, then analyses either the synth or the audio input.
+  About 60 times a second it builds a scope frame and posts a snapshot
+  (notes, chord, spectrum, chroma, scope), transferring the arrays.
+  Problem: `TextDecoder` doesn't exist in an AudioWorkletGlobalScope, so C
+  strings are decoded with `decodeURIComponent` instead.
+- **Size and speed.** 65 KB. In Node, 16 voices plus analysis run 63x
+  faster than real time; the slowest block (the one with the FFT) takes
+  0.87 ms of its 2.67 ms budget.
+- **Smoke test without a browser.** `web/smoke_test.mjs` drives the exports
+  (C major in, "C" out), then runs `worklet.js` itself in a Node `vm`
+  context with stand-ins for the worklet globals and no web APIs (A minor
+  in, "Am" out, ~60 frames a second). CI runs it after the build.
+- `scripts/build-wasm.mjs` checks the pinned Emscripten
+  (`web/EMSDK_VERSION`), builds, and copies `polysynth.wasm` and
+  `worklet.js` into the site's `public/wasm/synth/` with a `build.json`
+  recording the commit.

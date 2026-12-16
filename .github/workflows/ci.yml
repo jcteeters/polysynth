@@ -68,3 +68,32 @@ jobs:
             build/${{ matrix.preset }}/juce_app/PolySynth_artefacts/Release/VST3
             build/${{ matrix.preset }}/juce_app/PolySynth_artefacts/Release/AU
           if-no-files-found: error
+
+  wasm:
+    name: WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Ninja
+        run: pip install ninja
+      - name: Read the pinned Emscripten version
+        id: emsdk
+        run: echo "version=$(cat web/EMSDK_VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ steps.emsdk.outputs.version }}
+      - name: Build
+        run: node scripts/build-wasm.mjs --no-copy
+      - name: Smoke test the module and the worklet
+        run: node web/smoke_test.mjs
+      - name: Upload the module and worklet
+        uses: actions/upload-artifact@v4
+        with:
+          name: polysynth-wasm
+          path: |
+            build/wasm/web/polysynth.wasm
+            web/worklet.js
+          if-no-files-found: error
