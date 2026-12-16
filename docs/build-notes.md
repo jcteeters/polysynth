@@ -210,3 +210,43 @@ actually happened.
   0.07 (sine) / 0.11 (saw), against 0.22 / 0.19 locking to the root alone;
   no frame jumps. What's left is the equal-tempered beating itself, which a
   hardware scope shows too. An exact 4:5:6 chord holds completely still.
+
+## Desktop app (JUCE)
+
+- **JUCE 9.0.7** (AGPLv3, the reason this repo is AGPLv3), fetched by CMake
+  at a pinned tag. Builds the Standalone app and a VST3 on Windows, plus
+  an AU on macOS, as a universal (arm64 + x86_64) binary.
+- **No local Windows build.** JUCE 8 dropped MinGW, and the dev machine has
+  no Visual Studio, so CI (MSVC) is the Windows build. To catch mistakes
+  before pushing, the app's sources are syntax-checked locally with g++
+  against the JUCE headers (with MinGW detection switched off); that only
+  checks they compile, not that they link or run.
+- **Ninja everywhere.** The `windows` and `macos` presets use Ninja instead
+  of the Visual Studio and Xcode generators, so they don't break when a CI
+  image moves to a newer Visual Studio. On Windows run them from a
+  Developer prompt.
+- **Two threads, nothing shared but a FIFO.** First a core change: the
+  analysis half of `Engine` moved into its own `Detector` class (Analyzer +
+  Scope), which `Engine` forwards to, so the web API is unchanged.
+  - The audio thread renders the synth (splitting each block at MIDI
+    events so notes start on the right sample), reads parameters from
+    atomics, and copies its output (or the audio input, if "Analyse:
+    Input" is selected) into a lock-free `juce::AbstractFifo`.
+  - An analysis thread owns a `Detector`. 60 times a second it drains the
+    FIFO, builds a scope frame and publishes a snapshot (notes, chord,
+    spectrum, chroma, scope) behind a spin lock that only it and the UI
+    take.
+  - The editor's 60 Hz timer copies the snapshot if it is new and hands
+    each part to its view.
+  - `Engine` still owns a `Detector` the app never uses (a few hundred KB);
+    keeping the one `Engine` API for both front ends was worth more.
+- **Parameters come from the core.** The APVTS layout is built from
+  `kParamSpecs`, so IDs, ranges, defaults and log skews match the web
+  sliders. The only app-only parameter is the analysis source.
+- **Audio input.** The input bus is enabled in the Standalone app (so its
+  audio settings offer a microphone) and disabled by default in a host, so
+  the plugin loads as a plain instrument.
+- **UI in the site's palette:** black, white, `#a1a1aa` and `#27272a`, with
+  rounded cards. The keyboard shows played keys filled white and detected
+  notes as a ring and a dot, so a wrong detection is visible at a glance
+  without colour.
