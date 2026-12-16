@@ -3,6 +3,7 @@
 # allocates, locks or does I/O.
 
 add_library(polysynth_core STATIC
+  synth/adsr.cpp
   synth/oscillator.cpp
 )
 target_include_directories(polysynth_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

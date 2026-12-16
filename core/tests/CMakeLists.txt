@@ -10,6 +10,7 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 add_executable(core_tests
+  adsr_test.cpp
   oscillator_test.cpp
 )
 target_link_libraries(core_tests PRIVATE polysynth_core GTest::gtest_main)

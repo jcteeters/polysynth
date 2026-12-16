@@ -37,3 +37,16 @@ actually happened.
   4096-sample window, so harmonics and aliases each land on one bin), the
   power in alias bins drops from −15.5 dB to −31.8 dB for the saw and from
   −17.4 dB to −34.4 dB for the square. The test asserts at least 10 dB.
+
+## Envelope
+
+- Built before the voices so each voice gets a real envelope from its first
+  commit, rather than a throwaway on/off gate.
+- Linear segments. **Every time is a full-scale (0 to 1) rate**, so
+  releasing from half volume takes half the release time. The first version
+  made release always last the full release time while attack and decay
+  were rates; a test caught the mismatch, and one rule for every segment is
+  easier to explain on a slider.
+- A new note attacks from the current level, so retriggering or stealing a
+  voice never jumps in amplitude. Changing sustain while a key is held
+  glides at the decay rate instead of jumping.
