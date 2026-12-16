@@ -1,0 +1,39 @@
+# Build notes
+
+A running log of decisions and problems, written as the project is built.
+The on-page write-up and the README draw on this, so it records what
+actually happened.
+
+## Setup
+
+- **Separate repo.** The synth has JUCE, its own Windows/macOS CI and
+  GitHub Releases, which would bloat the portfolio site's repo and CI. The
+  site only receives the built WebAssembly (`synth.wasm` and the worklet
+  script), copied in by `scripts/build-wasm.mjs`.
+- **Licence: AGPLv3.** JUCE 9 is dual-licensed AGPLv3 or commercial, so an
+  open-source repo under AGPLv3 can ship JUCE builds without a paid licence.
+- **Pinned versions.** JUCE 9.0.7, GoogleTest 1.15.2 (the same as the
+  site's EKF project), Emscripten 7.0.5 (also the same as the EKF).
+- **Windows builds are verified in CI only.** The development machine has
+  MinGW g++ but not Visual Studio, so the core and its tests are built
+  locally with g++ and the MSVC/JUCE builds run on GitHub Actions. macOS is
+  CI-only too.
+- **Folder layout.** Headers sit next to their `.cpp` files (`core/synth/`,
+  `core/analysis/`, `core/scope/`) with no `src/` or `include/` layers; the
+  front ends only include `core/engine.hpp`.
+- **Problem: CMake couldn't download GoogleTest on Windows.** The MinGW build
+  of CMake has no CA bundle, so the top-level CMakeLists points it at Git's.
+  The first version built the path from `$ENV{ProgramFiles}`, whose
+  backslashes broke the download script CMake generates; converting it
+  with `file(TO_CMAKE_PATH)` fixed it.
+
+## Oscillators
+
+- Saw and square use **PolyBLEP**: each jump is smoothed over the samples on
+  either side with a small polynomial, which removes most of the aliasing a
+  naive jump creates. The triangle has no jumps and its harmonics fall at
+  12 dB/octave, so it is generated directly.
+- Measured on a 1137 Hz tone at 48 kHz (the test tone fits exactly in the
+  4096-sample window, so harmonics and aliases each land on one bin), the
+  power in alias bins drops from −15.5 dB to −31.8 dB for the saw and from
+  −17.4 dB to −34.4 dB for the square. The test asserts at least 10 dB.
