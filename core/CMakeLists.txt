@@ -5,6 +5,7 @@
 add_library(polysynth_core STATIC
   synth/adsr.cpp
   synth/oscillator.cpp
+  synth/svf.cpp
   synth/voice.cpp
   synth/voice_manager.cpp
 )

@@ -63,3 +63,18 @@ actually happened.
 - A stolen voice keeps its oscillator phase and its envelope attacks from
   the current level, so the hand-over doesn't click. Only an idle voice
   restarts its waveform at phase 0.
+
+## Filter
+
+- Each voice runs oscillator → filter → envelope. The filter is Andrew
+  Simper's trapezoidal (TPT) state-variable low-pass: it stays stable while
+  the cutoff moves, even at full resonance (a test sweeps 50 Hz–20 kHz five
+  times a second at Q 20). Coefficients are only recomputed when the cutoff
+  or resonance changes, once per block.
+- Resonance 0–1 maps to Q 0.5–20 on a log scale; tests check unity gain
+  below the cutoff, −3 dB at the cutoff (Butterworth Q), +26 dB peak at
+  Q 20, and the 12 dB/octave slope.
+- **Problem: the slope test failed at first** (14.1 dB/octave between 4 and
+  8 kHz). Not a bug: the bilinear transform puts a zero at Nyquist, so near
+  it the digital filter falls faster than the analog one. Measuring the
+  slope three to four octaves above a 100 Hz cutoff gives 12 dB.

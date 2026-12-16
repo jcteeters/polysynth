@@ -4,6 +4,7 @@
 
 #include "synth/adsr.hpp"
 #include "synth/oscillator.hpp"
+#include "synth/svf.hpp"
 
 namespace polysynth {
 
@@ -11,9 +12,11 @@ namespace polysynth {
 struct VoiceParams {
   Waveform waveform = Waveform::Saw;
   AdsrSettings envelope;
+  float cutoffHz = 8000.0f;
+  float resonance = 0.1f;  // 0 to 1
 };
 
-/// One note: oscillator -> envelope, scaled by velocity.
+/// One note: oscillator -> low-pass filter -> envelope, scaled by velocity.
 class Voice {
  public:
   void prepare(double sampleRate);
@@ -36,6 +39,7 @@ class Voice {
  private:
   double sampleRate_ = 48000.0;
   Oscillator oscillator_;
+  Svf filter_;
   Adsr envelope_;
   int note_ = -1;
   float velocity_ = 0.0f;
