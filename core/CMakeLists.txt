@@ -3,11 +3,13 @@
 # allocates, locks or does I/O.
 
 add_library(polysynth_core STATIC
+  analysis/analyzer.cpp
   analysis/chords.cpp
   analysis/fft.cpp
   analysis/notes.cpp
   analysis/peaks.cpp
   analysis/pitch.cpp
+  analysis/smoothing.cpp
   analysis/spectrum.cpp
   synth/adsr.cpp
   synth/oscillator.cpp

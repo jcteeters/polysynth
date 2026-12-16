@@ -19,7 +19,7 @@ float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 
 }  // namespace
 
-Engine::Engine(double sampleRate) {
+Engine::Engine(double sampleRate) : analyzer_(sampleRate) {
   for (std::size_t i = 0; i < kParamCount; ++i) params_[i] = kParamSpecs[i].defaultValue;
   prepare(sampleRate);
 }
@@ -27,6 +27,7 @@ Engine::Engine(double sampleRate) {
 void Engine::prepare(double sampleRate) {
   sampleRate_ = sampleRate;
   voices_.prepare(sampleRate);
+  analyzer_.prepare(sampleRate);
   voices_.setVoiceLimit(static_cast<int>(param(ParamId::Voices)));
   gainCoefficient_ = static_cast<float>(1.0 - std::exp(-1.0 / (kSmoothingSeconds * sampleRate)));
   chunkCoefficient_ = static_cast<float>(1.0 - std::exp(-kChunk / (kSmoothingSeconds * sampleRate)));

@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "analysis/analyzer.hpp"
 #include "params.hpp"
 #include "synth/voice_manager.hpp"
 
@@ -11,7 +12,9 @@ namespace polysynth {
 /// WebAssembly module include.
 ///
 /// Real-time safe: after construction nothing allocates, locks or does I/O.
-/// Call everything from the audio thread (or with the audio stopped).
+/// Synthesis (notes, params, process) and analysis (analyze and the
+/// getters) share no state: each half must stay on one thread, but the two
+/// halves may run on different threads.
 class Engine {
  public:
   explicit Engine(double sampleRate = 48000.0);
@@ -32,6 +35,17 @@ class Engine {
 
   [[nodiscard]] int activeVoices() const { return voices_.activeVoices(); }
 
+  /// Feeds audio to the detector: the synth's own output or an external
+  /// input such as a microphone. Runs detection about 30 times a second;
+  /// returns true when the results below changed.
+  bool analyze(const float* in, int n) { return analyzer_.analyze(in, n); }
+
+  [[nodiscard]] const DetectedNotes& getDetectedNotes() const { return analyzer_.notes(); }
+  [[nodiscard]] const Chord& getChord() const { return analyzer_.chord(); }
+  [[nodiscard]] const Label& getReadout() const { return analyzer_.readout(); }
+  [[nodiscard]] const SpectrumBands& getSpectrum() const { return analyzer_.spectrum(); }
+  [[nodiscard]] const Chroma& getChroma() const { return analyzer_.chroma(); }
+
  private:
   void renderChunk(float* out, int n);
   void updateSmoothing();
@@ -39,6 +53,7 @@ class Engine {
   double sampleRate_ = 48000.0;
   std::array<float, kParamCount> params_{};
   VoiceManager voices_;
+  Analyzer analyzer_;
   VoiceParams voiceParams_;
   int untilNextUpdate_ = 0;      // samples left in the current control chunk
   float smoothCutoffLog2_ = 0.0f;  // cutoff, smoothed on a log scale

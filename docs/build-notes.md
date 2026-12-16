@@ -152,3 +152,23 @@ actually happened.
   seventh reads C7/Bb rather than C7/A#. Not key-aware.
 - The readout text (chord, single note name, or an em dash) is decided in
   the core so the desktop and web readouts always agree.
+
+## Smoothing and the analyzer
+
+- **Hysteresis, not averaging.** A note joins the list after 2 consecutive
+  frames and leaves after 3 misses; the chord label changes only after a
+  new reading wins 3 frames in a row and clears after 4 empty frames. At
+  30 analyses a second that is ~70–130 ms of lag, and two readings that
+  alternate frame by frame never change the label.
+- Chords are matched on the *stable* notes, then smoothed again, so the
+  readout is calm even while notes attack and decay.
+- `Analyzer` owns the history ring buffer and every pipeline buffer, and
+  shares nothing with the synth. The web build runs it in the AudioWorklet
+  after `process`; the JUCE build runs it on its own thread fed by a FIFO.
+  The ring holds two frames so the oscilloscope can read further back.
+- `Engine::analyze(in, n)` takes any block size and runs the pipeline about
+  30 times a second. **Problem:** with 128-sample blocks it first ran 28
+  times a second, because each run discarded the part of the block past
+  the 1600-sample hop. The overshoot now carries to the next run.
+- Spectrum display: 96 log-spaced bands, 30 Hz–8 kHz, as 0–1 over an 80 dB
+  range, so neither UI has to touch the 8193 raw bins.
