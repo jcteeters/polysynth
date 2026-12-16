@@ -94,3 +94,18 @@ actually happened.
   and as blocks of 1, 7, 128, 13, 512 and 3339 samples.
 - The mix goes through `tanh` after the master gain: transparent at normal
   levels, and 16 full-volume squares can't exceed ±1.
+
+## FFT and spectrum
+
+- **Written from scratch**: iterative radix-2 Cooley–Tukey, in place, in
+  `float`. The constructor precomputes twiddles and the bit-reversal
+  permutation, so a transform allocates nothing and can run on the audio
+  thread (the web build analyses inside the AudioWorklet).
+- Tested against a direct double-precision DFT at every size from 1 to
+  1024, and for Parseval's energy identity at 4096.
+- A real signal goes through the complex FFT with zero imaginary parts.
+  Packing two real frames into one complex FFT would halve the cost; at one
+  8192-point frame per analysis it isn't needed.
+- Periodic Hann window; magnitudes are scaled so a sine of amplitude A reads
+  A in its bin (the window's average is 0.5, and a sine puts N/2 into its
+  bin).

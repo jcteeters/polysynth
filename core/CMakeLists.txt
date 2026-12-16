@@ -3,6 +3,8 @@
 # allocates, locks or does I/O.
 
 add_library(polysynth_core STATIC
+  analysis/fft.cpp
+  analysis/spectrum.cpp
   synth/adsr.cpp
   synth/oscillator.cpp
   synth/svf.cpp
