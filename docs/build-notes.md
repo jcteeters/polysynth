@@ -106,7 +106,7 @@ actually happened.
   added with the analysis code.
 - `core/params.hpp` is a single table of every parameter (id, label, unit,
   range, default, integer, log scale). The JUCE parameter layout and the web
-  sliders are both generated from it, so a range is never defined twice.
+  knobs are both generated from it, so a range is never defined twice.
 - Parameter changes are smoothed (20 ms): master gain per sample, the filter
   cutoff on a log scale every 32-sample control chunk. The chunk position
   carries across calls, so **the output is bit-identical whatever block size
@@ -262,7 +262,9 @@ actually happened.
     keeping the one `Engine` API for both front ends was worth more.
 - **Parameters come from the core.** The APVTS layout is built from
   `kParamSpecs`, so IDs, ranges, defaults and log skews match the web
-  sliders. The only app-only parameter is the analysis source.
+  knobs. Waveforms become choice parameters and oscillator switches become
+  bool parameters, so hosts show them by name. The only app-only parameter
+  is the analysis source.
 - **Audio input.** The input bus is enabled in the Standalone app (so its
   audio settings offer a microphone) and disabled by default in a host, so
   the plugin loads as a plain instrument.
@@ -270,6 +272,13 @@ actually happened.
   rounded cards. The keyboard shows played keys filled white and detected
   notes as a ring and a dot, so a wrong detection is visible at a glance
   without colour.
+- **A knob front panel that fits one screen**, laid out like the web page:
+  the analysis strip (scope, spectrum, chroma, chord, notes), then the synth
+  panel, then the keyboard. The panel follows the signal path: oscillator
+  slots (added from a dropdown, which switches a free slot on, and removed
+  with ×), filter, filter and amp envelopes, master. Knobs are rotary
+  `Slider`s drawn by the look and feel: drag up or down, double-click to
+  reset, and the caption shows the value while you turn it.
 
 ## WebAssembly module
 
@@ -289,7 +298,7 @@ actually happened.
   pointers are handed to JavaScript.
 - **Parameters come from the core here too.** The worklet reads the
   parameter table out of the module (`ps_param_id`, `ps_param_min`...) and
-  sends it to the page, so the web sliders can't drift from the JUCE ones.
+  sends it to the page, so the web knobs can't drift from the JUCE ones.
 - **Worklet.** Each 128-sample block it renders the synth, copies it to
   every output channel, then analyses either the synth or the audio input.
   About 60 times a second it builds a scope frame and posts a snapshot

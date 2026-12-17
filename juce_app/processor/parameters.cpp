@@ -12,9 +12,12 @@ std::unique_ptr<juce::RangedAudioParameter> makeParameter(const ParamSpec& spec)
   const juce::ParameterID id{toString(spec.id), 1};
   const auto name = toString(spec.name);
 
-  if (spec.id == "waveform") {
+  if (spec.id.ends_with("_wave")) {
     return std::make_unique<juce::AudioParameterChoice>(
         id, name, juce::StringArray{"Sine", "Saw", "Square", "Triangle"}, static_cast<int>(spec.defaultValue));
+  }
+  if (spec.id.ends_with("_on")) {
+    return std::make_unique<juce::AudioParameterBool>(id, name, spec.defaultValue > 0.5f);
   }
   if (spec.integer) {
     return std::make_unique<juce::AudioParameterInt>(id, name, static_cast<int>(spec.min), static_cast<int>(spec.max),
