@@ -20,14 +20,14 @@ class Controls final : public Card {
 
  private:
   struct Row {
-    ParamId id = ParamId::Attack;
+    ParamId id = ParamId::AmpAttack;
     juce::Label label;
     juce::Slider slider;
     std::unique_ptr<juce::SliderParameterAttachment> attachment;
   };
 
   Segmented waveform_;
-  std::array<Row, kParamCount - 1> rows_;  // every parameter but the waveform
+  std::array<Row, 8> rows_;  // the amplifier envelope, filter, volume and voices
 };
 
 /// Slider text for a core parameter: "5 ms", "1.20 s", "4.0 kHz", "-9.0 dB".

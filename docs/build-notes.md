@@ -54,8 +54,9 @@ actually happened.
 ## Polyphony
 
 - A fixed `std::array` of 16 voices (the limit can be lowered), so nothing
-  is allocated while playing. Each voice is oscillator → envelope × velocity,
-  and voices are mixed by adding them.
+  is allocated while playing. Each voice is its oscillators → filter →
+  amplifier envelope × velocity (see Patch structure), and voices are mixed
+  by adding them.
 - Voice stealing order: the same note (retrigger it), an idle voice, the
   quietest releasing voice, then the oldest held voice. Taking the quietest
   release first means the steal is usually inaudible; only when every voice
@@ -78,6 +79,25 @@ actually happened.
   8 kHz). Not a bug: the bilinear transform puts a zero at Nyquist, so near
   it the digital filter falls faster than the analog one. Measuring the
   slope three to four octaves above a 100 Hz cutoff gives 12 dB.
+
+## Patch structure
+
+- Laid out like a classic analogue polysynth (Prophet-5, Juno): per voice,
+  **oscillators → mixer → low-pass filter → amplifier**, with two ADSRs, one
+  sweeping the filter cutoff and one shaping the volume.
+- **Four oscillator slots** per voice, each with on/off, waveform, octave
+  (±2), detune (±50 cents) and level. The UI "adds" an oscillator by
+  turning a free slot on, so the parameter list is fixed: hosts can
+  automate every slot and a saved patch restores exactly. A slot's
+  frequency is the note's times 2^(octave + cents/1200).
+- **Filter envelope**: the cutoff is `cutoff × 2^(amount × env)`, with the
+  amount in octaves (±6), updated every 32-sample control chunk. The
+  filter clamps it to 20 Hz–0.45 × the sample rate.
+- **The default patch is a plain saw**: osc 1 only, filter fully open
+  (20 kHz, no resonance, no envelope), amp envelope 2 ms attack, full
+  sustain, 50 ms release. The volume defaults to −12 dB, not −9: with full
+  sustain a four-note square chord at −9 dB drove the `tanh` hard enough to
+  add an intermodulation note (a chord test read Am7/Eb).
 
 ## Engine API
 

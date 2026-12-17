@@ -55,11 +55,20 @@ void Engine::updateSmoothing() {
   const float targetLog2 = std::log2(param(ParamId::Cutoff));
   smoothCutoffLog2_ += chunkCoefficient_ * (targetLog2 - smoothCutoffLog2_);
 
-  voiceParams_.waveform = static_cast<Waveform>(static_cast<int>(param(ParamId::Waveform)));
-  voiceParams_.envelope = {param(ParamId::Attack), param(ParamId::Decay), param(ParamId::Sustain),
-                           param(ParamId::Release)};
+  for (int slot = 0; slot < kOscillators; ++slot) {
+    OscSettings& o = voiceParams_.oscillators[static_cast<std::size_t>(slot)];
+    o.on = param(oscParam(slot, OscField::On)) > 0.5f;
+    o.waveform = static_cast<Waveform>(static_cast<int>(param(oscParam(slot, OscField::Wave))));
+    o.ratio = std::exp2(param(oscParam(slot, OscField::Octave)) + param(oscParam(slot, OscField::Detune)) / 1200.0f);
+    o.level = param(oscParam(slot, OscField::Level));
+  }
   voiceParams_.cutoffHz = std::exp2(smoothCutoffLog2_);
   voiceParams_.resonance = param(ParamId::Resonance);
+  voiceParams_.envOctaves = param(ParamId::EnvAmount);
+  voiceParams_.filterEnvelope = {param(ParamId::FilterAttack), param(ParamId::FilterDecay),
+                                 param(ParamId::FilterSustain), param(ParamId::FilterRelease)};
+  voiceParams_.ampEnvelope = {param(ParamId::AmpAttack), param(ParamId::AmpDecay), param(ParamId::AmpSustain),
+                              param(ParamId::AmpRelease)};
 }
 
 void Engine::process(float* out, int n) {

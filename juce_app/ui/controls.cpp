@@ -7,9 +7,9 @@ namespace polysynth::app {
 namespace {
 
 // Left column, then right column.
-constexpr std::array<ParamId, kParamCount - 1> kLayout{
-    ParamId::Attack, ParamId::Decay,     ParamId::Sustain, ParamId::Release,
-    ParamId::Cutoff, ParamId::Resonance, ParamId::Gain,    ParamId::Voices,
+constexpr std::array<ParamId, 8> kLayout{
+    ParamId::AmpAttack, ParamId::AmpDecay,  ParamId::AmpSustain, ParamId::AmpRelease,
+    ParamId::Cutoff,    ParamId::Resonance, ParamId::Gain,       ParamId::Voices,
 };
 
 constexpr int kRowHeight = 28;
@@ -40,7 +40,7 @@ juce::String formatValue(ParamId id, double value) {
 
 Controls::Controls(juce::AudioProcessorValueTreeState& parameters)
     : Card("Synth"),
-      waveform_(parameterFor(parameters, ParamId::Waveform), {"Sine", "Saw", "Square", "Triangle"}) {
+      waveform_(parameterFor(parameters, oscParam(0, OscField::Wave)), {"Sine", "Saw", "Square", "Triangle"}) {
   addAndMakeVisible(waveform_);
 
   for (std::size_t i = 0; i < rows_.size(); ++i) {

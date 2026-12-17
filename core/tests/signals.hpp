@@ -41,7 +41,7 @@ inline std::vector<float> mix(std::initializer_list<std::vector<float>> parts) {
 inline std::vector<float> synthChord(std::initializer_list<int> notes, Waveform waveform = Waveform::Saw,
                                      float cutoff = 4000.0f) {
   Engine e(kSampleRate);
-  e.setParam(ParamId::Waveform, static_cast<float>(waveform));
+  e.setParam(oscParam(0, OscField::Wave), static_cast<float>(waveform));
   e.setParam(ParamId::Cutoff, cutoff);
   for (int n : notes) e.noteOn(n, 0.8f);
   std::vector<float> out(static_cast<std::size_t>(0.3 * kSampleRate) + kFrame);

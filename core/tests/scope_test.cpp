@@ -26,10 +26,13 @@ std::vector<float> sine(double hz, double amplitude, int n) {
   return out;
 }
 
-/// The synth playing `notes` long enough for `frames` scope frames.
+/// The synth playing `notes` long enough for `frames` scope frames. The
+/// filter is set to 4 kHz: an unfiltered saw's edge lands on a different
+/// sub-sample position each frame, which these tests don't measure.
 std::vector<float> synth(std::initializer_list<int> notes, int frames, Waveform waveform = Waveform::Saw) {
   Engine e(kSampleRate);
-  e.setParam(ParamId::Waveform, static_cast<float>(waveform));
+  e.setParam(oscParam(0, OscField::Wave), static_cast<float>(waveform));
+  e.setParam(ParamId::Cutoff, 4000.0f);
   for (int n : notes) e.noteOn(n, 0.8f);
   std::vector<float> out(static_cast<std::size_t>(kHistory + frames * kFrameAdvance));
   e.process(out.data(), static_cast<int>(out.size()));
