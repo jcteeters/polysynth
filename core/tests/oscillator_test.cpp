@@ -1,7 +1,9 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstdint>
 #include <numbers>
 #include <vector>
 
@@ -13,12 +15,36 @@ namespace {
 
 constexpr double kSampleRate = 48000.0;
 
-std::vector<float> render(Waveform w, double hz, int n) {
+std::vector<float> render(Waveform w, double hz, int n, float shape = 0.0f, std::uint32_t seed = 1) {
   Oscillator osc;
+  osc.seedNoise(seed);
   osc.setFrequency(hz, kSampleRate);
   std::vector<float> out(static_cast<std::size_t>(n));
-  for (auto& s : out) s = osc.next(w);
+  for (auto& s : out) s = osc.next(w, shape);
   return out;
+}
+
+double mean(const std::vector<float>& x) {
+  double sum = 0.0;
+  for (float s : x) sum += s;
+  return sum / static_cast<double>(x.size());
+}
+
+double rms(const std::vector<float>& x) {
+  double sum = 0.0;
+  for (float s : x) sum += static_cast<double>(s) * s;
+  return std::sqrt(sum / static_cast<double>(x.size()));
+}
+
+/// Correlation of each sample with the next: near 0 for white noise, near
+/// 1 for a signal that changes slowly.
+double lagOneCorrelation(const std::vector<float>& x) {
+  double same = 0.0, next = 0.0;
+  for (std::size_t i = 0; i + 1 < x.size(); ++i) {
+    same += static_cast<double>(x[i]) * x[i];
+    next += static_cast<double>(x[i]) * x[i + 1];
+  }
+  return next / same;
 }
 
 /// Power in each DFT bin, computed directly (O(n^2); fine for a test).
@@ -113,4 +139,55 @@ TEST(Oscillator, PolyBlepSquareAliasesFarLessThanNaive) {
     naive[static_cast<std::size_t>(i)] = t < 0.5 ? 1.0f : -1.0f;
   }
   EXPECT_LT(aliasFraction(render(Waveform::Square, hz, n), bin), aliasFraction(naive, bin) / 10.0);
+}
+
+TEST(Oscillator, ShapeZeroIsThePlainWave) {
+  const auto sine = render(Waveform::Sine, 440.0, 480);
+  const auto triangle = render(Waveform::Triangle, 440.0, 480);
+  for (std::size_t i = 0; i < sine.size(); ++i) {
+    const double t = std::fmod(static_cast<double>(i) * 440.0 / kSampleRate, 1.0);
+    EXPECT_NEAR(sine[i], std::sin(2.0 * std::numbers::pi * t), 1e-5);
+    EXPECT_NEAR(triangle[i], 1.0 - 4.0 * std::abs(t - 0.5), 1e-5);
+  }
+}
+
+TEST(Oscillator, ShapedWavesKeepTheirPitch) {
+  for (Waveform w : {Waveform::Sine, Waveform::Square, Waveform::Triangle}) {
+    EXPECT_NEAR(risingZeroCrossings(render(w, 440.0, 48000, 0.8f)), 440, 1) << static_cast<int>(w);
+  }
+}
+
+TEST(Oscillator, SawShapeAddsASawAnOctaveUp) {
+  // At full shape the two saws make one saw at twice the pitch.
+  EXPECT_NEAR(risingZeroCrossings(render(Waveform::Saw, 440.0, 48000, 1.0f)), 880, 1);
+  for (float s : render(Waveform::Saw, 1234.5, 4800, 0.6f)) EXPECT_LE(std::abs(s), 1.05f);
+}
+
+TEST(Oscillator, SquareShapeNarrowsThePulse) {
+  const auto pulse = render(Waveform::Square, 100.0, 48000, 1.0f);
+  const auto high = std::count_if(pulse.begin(), pulse.end(), [](float s) { return s > 0.0f; });
+  EXPECT_NEAR(static_cast<double>(high) / pulse.size(), 0.05, 0.005);  // 5% duty
+  EXPECT_NEAR(mean(pulse), 0.0, 0.01);                                  // no offset
+}
+
+TEST(Oscillator, TriangleShapeMovesThePeakLater) {
+  // 100 Hz: 480 samples a cycle. At full shape the peak is 95% of the way.
+  const auto ramp = render(Waveform::Triangle, 100.0, 480, 1.0f);
+  const auto peak = std::max_element(ramp.begin(), ramp.end()) - ramp.begin();
+  EXPECT_NEAR(static_cast<double>(peak), 456.0, 1.0);
+}
+
+TEST(Oscillator, NoiseIsWhiteAndShapeDarkensItAtTheSameLevel) {
+  const auto white = render(Waveform::Noise, 440.0, 48000);
+  const auto dark = render(Waveform::Noise, 440.0, 48000, 1.0f);
+  EXPECT_NEAR(mean(white), 0.0, 0.02);
+  EXPECT_LT(std::abs(lagOneCorrelation(white)), 0.03);
+  EXPECT_GT(lagOneCorrelation(dark), 0.9);
+  EXPECT_NEAR(rms(white), 1.0 / std::sqrt(3.0), 0.01);  // uniform in [-1, 1]
+  EXPECT_NEAR(rms(dark), rms(white), 0.2 * rms(white));
+}
+
+TEST(Oscillator, EachSeedGivesDifferentNoise) {
+  EXPECT_EQ(render(Waveform::Noise, 440.0, 256, 0.0f, 3), render(Waveform::Noise, 440.0, 256, 0.0f, 3));
+  EXPECT_NE(render(Waveform::Noise, 440.0, 256, 0.0f, 3), render(Waveform::Noise, 440.0, 256, 0.0f, 4));
 }

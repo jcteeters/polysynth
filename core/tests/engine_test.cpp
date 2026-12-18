@@ -93,6 +93,13 @@ TEST(Engine, BlockSizeDoesNotChangeTheOutput) {
   Engine whole(kSampleRate), pieces(kSampleRate);
   for (Engine* e : {&whole, &pieces}) {
     e->setParam(ParamId::Cutoff, 300.0f);
+    // The LFO and filter envelope move every voice setting each chunk.
+    e->setParam(ParamId::EnvAmount, 2.0f);
+    e->setParam(ParamId::LfoRate, 20.0f);
+    e->setParam(ParamId::LfoWave, 3.0f);
+    e->setParam(ParamId::LfoPitch, 1.0f);
+    e->setParam(ParamId::LfoAmp, 0.5f);
+    e->setParam(ParamId::LfoDelay, 0.05f);
     e->noteOn(60);
     e->noteOn(64);
   }
@@ -137,6 +144,7 @@ TEST(ParamSpecs, OscillatorParametersAreLaidOutBySlot) {
     EXPECT_EQ(spec(oscParam(slot, OscField::Wave)).id, prefix + "wave");
     EXPECT_EQ(spec(oscParam(slot, OscField::Octave)).id, prefix + "octave");
     EXPECT_EQ(spec(oscParam(slot, OscField::Detune)).id, prefix + "detune");
+    EXPECT_EQ(spec(oscParam(slot, OscField::Shape)).id, prefix + "shape");
     EXPECT_EQ(spec(oscParam(slot, OscField::Level)).id, prefix + "level");
     EXPECT_EQ(spec(oscParam(slot, OscField::On)).defaultValue, slot == 0 ? 1.0f : 0.0f);
   }
@@ -208,4 +216,123 @@ TEST(Engine, TheFilterEnvelopeOpensTheFilterAndClosesIt) {
   const auto [flatEarly, flatLate] = brightness(0.0f);
   EXPECT_GT(sweptEarly, 5.0f * flatEarly);  // opened by the envelope
   EXPECT_NEAR(sweptLate, flatLate, 0.2f * flatLate);  // and closed again
+}
+
+namespace {
+
+/// 11 whole cycles of A440, so a steady note has the same RMS in every window.
+constexpr int kWholeCycles = 1200;
+
+/// RMS of each `window`-sample stretch of the next `n` samples.
+std::vector<float> windowRms(Engine& e, int n, int window) {
+  std::vector<float> out;
+  for (int done = 0; done < n; done += window) out.push_back(rms(e, window));
+  return out;
+}
+
+/// The quietest window's RMS over the loudest's: 1 means steady.
+float steadiness(const std::vector<float>& levels) {
+  const auto [lo, hi] = std::minmax_element(levels.begin(), levels.end());
+  return *lo / *hi;
+}
+
+int risingZeroCrossings(const std::vector<float>& x) {
+  int count = 0;
+  for (std::size_t i = 1; i < x.size(); ++i)
+    if (x[i - 1] < 0.0f && x[i] >= 0.0f) ++count;
+  return count;
+}
+
+}  // namespace
+
+TEST(Engine, TheLfoDoesNothingUntilRouted) {
+  Engine slow(kSampleRate), fast(kSampleRate);
+  slow.setParam(ParamId::LfoRate, 0.1f);
+  fast.setParam(ParamId::LfoRate, 20.0f);
+  fast.setParam(ParamId::LfoWave, 3.0f);
+  slow.noteOn(60);
+  fast.noteOn(60);
+  EXPECT_EQ(render(slow, 9600), render(fast, 9600));
+}
+
+TEST(Engine, LfoAmpDepthMakesTremolo) {
+  Engine e(kSampleRate);
+  e.setParam(ParamId::LfoWave, 3.0f);  // square: full level, then a dip
+  e.setParam(ParamId::LfoRate, 5.0f);
+  e.setParam(ParamId::LfoAmp, 0.9f);
+  e.noteOn(69);
+  render(e, 480);
+  EXPECT_LT(steadiness(windowRms(e, 24000, kWholeCycles)), 0.2f);  // dips to a tenth
+
+  Engine still(kSampleRate);
+  still.noteOn(69);
+  render(still, 480);
+  EXPECT_GT(steadiness(windowRms(still, 24000, kWholeCycles)), 0.98f);
+}
+
+TEST(Engine, LfoPitchDepthMakesVibrato) {
+  // A square LFO at 2 Hz holds the pitch a semitone up for a quarter of a
+  // second, then a semitone down.
+  Engine e(kSampleRate);
+  e.setParam(oscParam(0, OscField::Wave), 0.0f);
+  e.setParam(ParamId::LfoWave, 3.0f);
+  e.setParam(ParamId::LfoRate, 2.0f);
+  e.setParam(ParamId::LfoPitch, 1.0f);
+  e.noteOn(69);
+  const int up = risingZeroCrossings(render(e, 12000));
+  const int down = risingZeroCrossings(render(e, 12000));
+  EXPECT_NEAR(up, 440.0 * std::exp2(1.0 / 12.0) / 4.0, 2.0);
+  EXPECT_NEAR(down, 440.0 * std::exp2(-1.0 / 12.0) / 4.0, 2.0);
+}
+
+TEST(Engine, LfoDelayFadesTheLfoIn) {
+  Engine e(kSampleRate);
+  e.setParam(ParamId::LfoWave, 3.0f);
+  e.setParam(ParamId::LfoRate, 10.0f);
+  e.setParam(ParamId::LfoAmp, 1.0f);
+  e.setParam(ParamId::LfoDelay, 1.0f);
+  e.noteOn(69);
+  EXPECT_GT(steadiness(windowRms(e, 4800, kWholeCycles)), 0.85f);  // first 0.1 s: barely moves
+  render(e, 48000);
+  EXPECT_LT(steadiness(windowRms(e, 4800, kWholeCycles)), 0.1f);  // after the delay: full depth
+}
+
+TEST(Engine, KeySyncRestartsTheLfoOnANewPhrase) {
+  // Two engines whose LFOs have run for different times play the same
+  // note. With key sync they sound identical; without it, they don't.
+  auto play = [](bool sync, int samplesBefore) {
+    Engine e(kSampleRate);
+    e.setParam(ParamId::LfoSync, sync ? 1.0f : 0.0f);
+    e.setParam(ParamId::LfoRate, 3.0f);
+    e.setParam(ParamId::LfoPitch, 2.0f);
+    render(e, samplesBefore);
+    e.noteOn(60);
+    return render(e, 9600);
+  };
+  EXPECT_EQ(play(true, 3200), play(true, 6400));
+  EXPECT_NE(play(false, 3200), play(false, 6400));
+}
+
+TEST(Engine, KeySyncLeavesAChordAlone) {
+  // A second note while the first is held doesn't restart the LFO, so the
+  // first note's vibrato carries on as if the second never came.
+  auto play = [](bool second) {
+    Engine e(kSampleRate);
+    e.setParam(oscParam(0, OscField::Wave), 0.0f);
+    e.setParam(ParamId::LfoSync, 1.0f);
+    e.setParam(ParamId::LfoRate, 3.0f);
+    e.setParam(ParamId::LfoPitch, 2.0f);
+    e.noteOn(60);
+    render(e, 6400);
+    if (second) e.noteOn(72, 0.0f);  // held, but silent
+    return render(e, 9600);
+  };
+  EXPECT_EQ(play(false), play(true));
+}
+
+TEST(ParamSpecs, ChoiceNamesCoverEveryValue) {
+  EXPECT_EQ(spec(oscParam(0, OscField::Wave)).max + 1, static_cast<float>(kOscWaveNames.size()));
+  EXPECT_EQ(spec(ParamId::LfoWave).max + 1, static_cast<float>(kLfoWaveNames.size()));
+  EXPECT_EQ(kOscWaveNames[static_cast<int>(Waveform::Noise)], "Noise");
+  EXPECT_EQ(kLfoWaveNames[static_cast<int>(LfoWave::Random)], "Random");
 }

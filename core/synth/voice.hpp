@@ -15,7 +15,18 @@ struct OscSettings {
   bool on = false;
   Waveform waveform = Waveform::Saw;
   float ratio = 1.0f;  // frequency relative to the note (octave and detune)
+  float shape = 0.0f;
   float level = 1.0f;
+};
+
+/// The patch LFO's value this control chunk and where it is routed.
+struct LfoRouting {
+  float value = 0.0f;           // -1 to 1
+  float delaySeconds = 0.0f;    // each voice fades it in over this long
+  float pitchSemitones = 0.0f;  // vibrato depth
+  float filterOctaves = 0.0f;   // cutoff sweep depth
+  float ampDepth = 0.0f;        // tremolo: 1 dips to silence
+  float shapeDepth = 0.0f;      // added to every oscillator's shape
 };
 
 /// Settings shared by every voice, read once per block.
@@ -26,14 +37,17 @@ struct VoiceParams {
   float envOctaves = 0.0f;  // how far the filter envelope at full level moves the cutoff
   AdsrSettings filterEnvelope;
   AdsrSettings ampEnvelope;
+  LfoRouting lfo;
 };
 
 /// One note, wired like a classic polysynth voice: the oscillators are
 /// mixed into a low-pass filter whose cutoff its own envelope can sweep,
-/// then the amplifier envelope, scaled by velocity.
+/// then the amplifier envelope, scaled by velocity. The patch LFO can
+/// modulate the pitch, cutoff, oscillator shape and level.
 class Voice {
  public:
-  void prepare(double sampleRate);
+  /// `noiseSeed` makes this voice's noise differ from the other voices'.
+  void prepare(double sampleRate, std::uint32_t noiseSeed = 1);
 
   /// Starts `note` (MIDI number). `startOrder` increases with every note
   /// started, so the voice manager can tell which voice is oldest.
@@ -56,6 +70,8 @@ class Voice {
   Svf filter_;
   Adsr filterEnvelope_;
   Adsr amp_;
+  double secondsPlayed_ = 0.0;  // since the note started, for the LFO fade-in
+  float tremolo_ = 1.0f;        // the LFO's gain at the end of the last chunk
   double noteHz_ = 440.0;
   int note_ = -1;
   float velocity_ = 0.0f;

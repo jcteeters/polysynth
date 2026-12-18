@@ -15,6 +15,7 @@ add_executable(core_tests
   chords_test.cpp
   engine_test.cpp
   fft_test.cpp
+  lfo_test.cpp
   notes_test.cpp
   oscillator_test.cpp
   scope_test.cpp

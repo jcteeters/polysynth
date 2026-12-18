@@ -4,6 +4,7 @@
 
 #include "detector.hpp"
 #include "params.hpp"
+#include "synth/lfo.hpp"
 #include "synth/voice_manager.hpp"
 
 namespace polysynth {
@@ -53,15 +54,23 @@ class Engine {
   void setScopeSettings(const ScopeSettings& settings) { detector_.setScopeSettings(settings); }
 
  private:
-  void renderChunk(float* out, int n);
+  /// Control rate: the LFO, envelopes' effect on the cutoff, and voice
+  /// settings are updated every 32 samples (0.7 ms at 48 kHz). The engine
+  /// always renders whole chunks, so the output is the same whatever block
+  /// size the host uses; a note starts at the next chunk.
+  static constexpr int kChunk = 32;
+
+  void renderChunk();
   void updateSmoothing();
 
   double sampleRate_ = 48000.0;
   std::array<float, kParamCount> params_{};
   VoiceManager voices_;
+  Lfo lfo_;
   Detector detector_;
   VoiceParams voiceParams_;
-  int untilNextUpdate_ = 0;      // samples left in the current control chunk
+  std::array<float, kChunk> chunk_{};
+  int chunkRead_ = kChunk;       // samples of chunk_ already handed out
   float smoothCutoffLog2_ = 0.0f;  // cutoff, smoothed on a log scale
   float smoothGain_ = 0.0f;        // linear master gain, smoothed per sample
   float gainCoefficient_ = 0.0f;

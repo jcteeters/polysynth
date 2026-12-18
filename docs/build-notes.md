@@ -84,12 +84,41 @@ actually happened.
 
 - Laid out like a classic analogue polysynth (Prophet-5, Juno): per voice,
   **oscillators → mixer → low-pass filter → amplifier**, with two ADSRs, one
-  sweeping the filter cutoff and one shaping the volume.
-- **Four oscillator slots** per voice, each with on/off, waveform, octave
-  (±2), detune (±50 cents) and level. The UI "adds" an oscillator by
+  sweeping the filter cutoff and one shaping the volume, and one LFO.
+- **Four oscillator slots** per voice, each with on/off, waveform (sine,
+  saw, square, triangle or noise), octave (±2), detune (±50 cents), shape
+  and level. The UI "adds" an oscillator by
   turning a free slot on, so the parameter list is fixed: hosts can
   automate every slot and a saved patch restores exactly. A slot's
   frequency is the note's times 2^(octave + cents/1200).
+- **Shape** bends each waveform, and at 0 leaves it plain:
+  - sine: phase distortion (as on Casio's CZ) squeezes the rise toward a
+    saw. Written as −cos from the trough, the slope is zero at both
+    joins, so the bent wave has no corners to alias;
+  - saw: adds a second saw half a cycle later, up to a saw an octave up
+    (the second ramp fills the first's gaps, so the peak stays at 1);
+  - square: pulse width from 50% to 5%, offset removed so the filter
+    isn't pushed off centre;
+  - triangle: moves the peak toward the end of the cycle, into a ramp;
+  - noise: a one-pole low-pass darkens it, and a gain of √((2−a)/a) puts
+    the lost power back so the level doesn't drop.
+- **Noise** is xorshift32 per oscillator, seeded from the voice's index,
+  so chords don't play the same noise in every voice and a render is still
+  repeatable.
+- **One LFO for the whole patch** (as on a Prophet-5 or Juno): sine,
+  triangle, saw, square or random (sample and hold), 0.05–20 Hz. It is
+  routed by four depth knobs, all 0 by default: pitch (vibrato, up to ±12
+  semitones), filter (±4 octaves), amp (tremolo that dips from full level)
+  and shape (added to every oscillator's shape, which makes PWM on a
+  square).
+  - Being global, it keeps every voice in step. Each voice only scales it
+    by its own **delay**: a linear fade-in from the note's start.
+  - **Key sync** restarts it when a note starts with no other key held,
+    so a phrase always begins at the same point but a chord's second note
+    doesn't jolt the first.
+  - It updates once per control chunk. Pitch, cutoff and shape step at
+    that rate, which is inaudible; the tremolo gain ramps across the chunk,
+    so a square LFO doesn't click.
 - **Filter envelope**: the cutoff is `cutoff × 2^(amount × env)`, with the
   amount in octaves (±6), updated every 32-sample control chunk. The
   filter clamps it to 20 Hz–0.45 × the sample rate.
@@ -108,10 +137,15 @@ actually happened.
   range, default, integer, log scale). The JUCE parameter layout and the web
   knobs are both generated from it, so a range is never defined twice.
 - Parameter changes are smoothed (20 ms): master gain per sample, the filter
-  cutoff on a log scale every 32-sample control chunk. The chunk position
-  carries across calls, so **the output is bit-identical whatever block size
-  the host uses**; a test renders the same notes as one 4000-sample block
-  and as blocks of 1, 7, 128, 13, 512 and 3339 samples.
+  cutoff on a log scale every 32-sample control chunk.
+- **The engine always renders whole 32-sample chunks** into a small buffer
+  and hands them out, so **the output is bit-identical whatever block size
+  the host uses**; a test renders the same notes, with the LFO and filter
+  envelope moving, as one 4000-sample block and as blocks of 1, 7, 128,
+  13, 512 and 3339 samples. At first a short host block re-ran the voice
+  setup partway through a chunk, which only stayed identical while the
+  per-chunk values happened not to change. A note now starts at the next
+  chunk boundary, at most 0.7 ms late.
 - The mix goes through `tanh` after the master gain: transparent at normal
   levels, and 16 full-volume squares can't exceed ±1.
 
