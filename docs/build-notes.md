@@ -309,10 +309,12 @@ actually happened.
 - **A knob front panel that fits one screen**, laid out like the web page:
   the analysis strip (scope, spectrum, chroma, chord, notes), then the synth
   panel, then the keyboard. The panel follows the signal path: oscillator
-  slots (added from a dropdown, which switches a free slot on, and removed
-  with ×), filter, filter and amp envelopes, master. Knobs are rotary
-  `Slider`s drawn by the look and feel: drag up or down, double-click to
-  reset, and the caption shows the value while you turn it.
+  slots ("Add oscillator" switches the next free slot on as a saw, × turns
+  one off), filter and its envelope, amp envelope and master, then the
+  LFO. Waveforms are rows of glyph switches, like a hardware synth's wave
+  selector. Knobs are rotary `Slider`s drawn by the look and feel: drag up
+  or down, double-click to reset, and the one caption shows the label, or
+  the value while you turn it.
 
 ## WebAssembly module
 

@@ -11,12 +11,13 @@ namespace {
 constexpr int kCaptionHeight = 14;
 constexpr int kDragPixels = 160;  // vertical drag for the whole range
 
-juce::String signedText(const juce::String& text, double value) { return value > 0.0 ? "+" + text : text; }
-
 }  // namespace
 
 juce::String formatValue(ParamId id, double value) {
   const auto& s = spec(id);
+  const auto signedText = [&s](const juce::String& text, double shown) {
+    return s.min < 0.0f && shown > 0.0 ? "+" + text : text;
+  };
   if (s.unit == "oct") {
     return s.integer ? signedText(juce::String(juce::roundToInt(value)), value)
                      : signedText(juce::String(value, 1) + " oct", value);
@@ -32,7 +33,13 @@ juce::String formatValue(ParamId id, double value) {
     return value < 1.0 ? juce::String(juce::roundToInt(value * 1000.0)) + " ms" : juce::String(value, 2) + " s";
   }
   if (s.unit == "Hz") {
+    if (value < 10.0) {
+      return juce::String(value, 2) + " Hz";
+    }
     return value < 1000.0 ? juce::String(juce::roundToInt(value)) + " Hz" : juce::String(value / 1000.0, 1) + " kHz";
+  }
+  if (s.unit == "st") {
+    return juce::String(value, 1) + " st";
   }
   if (s.unit == "dB") {
     return juce::String(value, 1) + " dB";
@@ -43,7 +50,7 @@ juce::String formatValue(ParamId id, double value) {
 juce::String shortName(ParamId id) {
   const auto name = spec(id).name;
   juce::String text(name.data(), name.size());
-  for (const char* prefix : {"Filter ", "Amp "}) {
+  for (const char* prefix : {"Filter ", "Amp ", "LFO "}) {
     if (text.startsWith(prefix)) {
       return text.substring(juce::String(prefix).length());
     }
@@ -54,7 +61,7 @@ juce::String shortName(ParamId id) {
   return text;
 }
 
-Knob::Knob(juce::AudioProcessorValueTreeState& parameters, ParamId id, Caption caption) : id_(id), caption_(caption) {
+Knob::Knob(juce::AudioProcessorValueTreeState& parameters, ParamId id, int dial) : id_(id), dial_(dial) {
   slider_.setSliderStyle(juce::Slider::RotaryVerticalDrag);
   slider_.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
   // 270 degrees, from 7:30 to 4:30, clockwise from 12 o'clock.
@@ -63,9 +70,6 @@ Knob::Knob(juce::AudioProcessorValueTreeState& parameters, ParamId id, Caption c
   slider_.setTitle(juce::String(spec(id).name.data(), spec(id).name.size()));
   slider_.addListener(this);
   slider_.addMouseListener(this, false);
-  if (caption_ == Caption::None) {
-    slider_.setPopupDisplayEnabled(true, true, nullptr);
-  }
   addAndMakeVisible(slider_);
 
   // The attachment sets the range (and the log skew) and replaces the text
@@ -77,20 +81,22 @@ Knob::Knob(juce::AudioProcessorValueTreeState& parameters, ParamId id, Caption c
 
 Knob::~Knob() { slider_.removeListener(this); }
 
+juce::Rectangle<int> Knob::preferredSize() const { return {dial_ + 16, kCaptionHeight + 4 + dial_}; }
+
 void Knob::resized() {
   auto area = getLocalBounds();
-  if (caption_ == Caption::Label) {
-    area.removeFromTop(kCaptionHeight + 4);
-  }
-  const int size = juce::jmin(area.getWidth(), area.getHeight());
-  slider_.setBounds(area.withSizeKeepingCentre(size, size));
+  area.removeFromTop(kCaptionHeight + 4);
+  slider_.setBounds(area.removeFromTop(dial_).withSizeKeepingCentre(dial_, dial_));
+}
+
+void Knob::enablementChanged() {
+  setAlpha(isEnabled() ? 1.0f : 0.3f);
+  repaint();
 }
 
 void Knob::paint(juce::Graphics& g) {
-  if (caption_ != Caption::Label) {
-    return;
-  }
-  const bool showValue = slider_.isMouseOverOrDragging() || slider_.hasKeyboardFocus(false);
+  const bool showValue =
+      isEnabled() && (slider_.isMouseOverOrDragging() || slider_.hasKeyboardFocus(false));
   g.setColour(showValue ? palette::foreground : palette::muted);
   g.setFont(showValue ? palette::monoFont(11.0f) : palette::font(11.0f));
   g.drawText(showValue ? formatValue(id_, slider_.getValue()) : shortName(id_),

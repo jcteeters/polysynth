@@ -12,7 +12,6 @@ namespace {
 constexpr int kMargin = 20;
 constexpr int kHeaderHeight = 40;
 constexpr int kStripHeight = 190;
-constexpr int kPatchHeight = 250;
 constexpr int kInputWidth = 180;
 
 }  // namespace
@@ -34,8 +33,8 @@ Editor::Editor(SynthProcessor& owner)
   }
 
   setResizable(true, true);
-  setResizeLimits(1000, 640, 1900, 1200);
-  setSize(1200, 720);
+  setResizeLimits(1210, 680, 1900, 1200);
+  setSize(1240, 740);
   startTimerHz(60);
 }
 
@@ -95,7 +94,7 @@ void Editor::resized() {
   notes_.setBounds(strip);
   area.removeFromTop(palette::gap);
 
-  patch_.setBounds(area.removeFromTop(kPatchHeight));
+  patch_.setBounds(area.removeFromTop(PatchPanel::kPreferredHeight));
   area.removeFromTop(palette::gap);
   keyboard_.setBounds(area);
 }

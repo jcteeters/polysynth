@@ -47,6 +47,7 @@ target_sources(PolySynth PRIVATE
   ui/scope_view.cpp
   ui/segmented.cpp
   ui/spectrum_view.cpp
+  ui/wave_picker.cpp
 )
 
 target_include_directories(PolySynth PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
