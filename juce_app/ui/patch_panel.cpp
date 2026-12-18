@@ -8,8 +8,8 @@ namespace polysynth::app {
 namespace {
 
 constexpr int kSectionTitleHeight = 24;
-constexpr int kOscDial = 28;
-constexpr int kRowHeight = 46;  // a caption and a 28 px dial
+constexpr int kOscDial = 40;   // the same size as every other knob
+constexpr int kRowHeight = 58;  // a caption and the dial
 constexpr int kRowGap = 2;
 constexpr int kNumberWidth = 14;
 constexpr int kRemoveWidth = 22;
@@ -173,7 +173,7 @@ void PatchPanel::resized() {
   // Four columns along the signal path, with what's left over shared out
   // as gaps between them.
   const int filterWidth = knobsWidth(4);
-  const int lfoWidth = knobsWidth(4);
+  const int lfoWidth = juce::jmax(knobsWidth(4), lfoWave_.preferredWidth() + kKnobGap + knobsWidth(2));
   const int spare = area.getWidth() - kSlotWidth - 2 * filterWidth - lfoWidth;
   const int gap = juce::jmax(palette::gap, spare / 3);
 

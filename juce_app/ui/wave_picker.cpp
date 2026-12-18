@@ -35,7 +35,7 @@ juce::Path glyphIn16By10(std::string_view name) {
   } else if (name == "Square") {
     line({{0, 9}, {0, 1}, {8, 1}, {8, 9}, {16, 9}, {16, 1}});
   } else if (name == "Triangle") {
-    line({{0, 5}, {4, 1}, {12, 9}, {16, 5}});
+    line({{0, 9}, {8, 1}, {16, 9}});  // one peak: a cycle from the centre reads as a pointy sine
   } else if (name == "Noise") {
     constexpr std::array<float, 14> heights{5, 2, 7, 3, 8, 1.5f, 6, 4, 8.5f, 2.5f, 6.5f, 3.5f, 7.5f, 5};
     p.startNewSubPath(0.0f, heights[0]);
@@ -89,7 +89,7 @@ void WavePicker::paint(juce::Graphics& g) {
       g.fillRoundedRectangle(box, palette::controlRadius - 2.0f);
     }
     g.setColour(on ? palette::background : palette::muted);
-    const auto glyph = box.withSizeKeepingCentre(14.0f, 9.0f);
+    const auto glyph = box.withSizeKeepingCentre(20.0f, 12.0f);
     g.strokePath(waveGlyph(names_[static_cast<std::size_t>(i)], glyph),
                  juce::PathStrokeType(1.5f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
   }

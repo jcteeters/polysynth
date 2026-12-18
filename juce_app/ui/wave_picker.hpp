@@ -14,8 +14,8 @@ namespace polysynth::app {
 /// or use the left and right arrow keys.
 class WavePicker final : public juce::Component {
  public:
-  static constexpr int kCellWidth = 22;
-  static constexpr int kHeight = 28;
+  static constexpr int kCellWidth = 28;
+  static constexpr int kHeight = 36;
 
   /// `names` are the choices in value order (kOscWaveNames, kLfoWaveNames).
   WavePicker(juce::RangedAudioParameter& parameter, const std::array<std::string_view, 5>& names);

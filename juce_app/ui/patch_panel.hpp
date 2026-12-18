@@ -39,7 +39,7 @@ class PatchPanel final : public Card,
   ~PatchPanel() override;
 
   /// The height that fits four oscillator rows.
-  static constexpr int kPreferredHeight = 272;
+  static constexpr int kPreferredHeight = 318;
 
   void paint(juce::Graphics& g) override;
   void resized() override;

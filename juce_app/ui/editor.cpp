@@ -11,7 +11,7 @@ namespace {
 
 constexpr int kMargin = 20;
 constexpr int kHeaderHeight = 40;
-constexpr int kStripHeight = 190;
+constexpr int kStripHeight = 170;
 constexpr int kInputWidth = 180;
 
 }  // namespace
@@ -33,8 +33,8 @@ Editor::Editor(SynthProcessor& owner)
   }
 
   setResizable(true, true);
-  setResizeLimits(1210, 680, 1900, 1200);
-  setSize(1240, 740);
+  setResizeLimits(1310, 700, 1900, 1200);
+  setSize(1360, 760);
   startTimerHz(60);
 }
 
