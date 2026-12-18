@@ -5,7 +5,7 @@
 namespace polysynth {
 
 void VoiceManager::prepare(double sampleRate) {
-  for (auto& v : voices_) v.prepare(sampleRate);
+  for (std::size_t i = 0; i < voices_.size(); ++i) voices_[i].prepare(sampleRate, static_cast<std::uint32_t>(i + 1));
 }
 
 void VoiceManager::setVoiceLimit(int limit) {
@@ -29,6 +29,10 @@ void VoiceManager::allNotesOff() {
 
 void VoiceManager::render(float* out, int n, const VoiceParams& params) {
   for (auto& v : voices_) v.render(out, n, params);
+}
+
+bool VoiceManager::anyHeld() const {
+  return std::any_of(voices_.begin(), voices_.end(), [](const Voice& v) { return v.held(); });
 }
 
 int VoiceManager::activeVoices() const {

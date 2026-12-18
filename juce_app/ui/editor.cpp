@@ -11,8 +11,7 @@ namespace {
 
 constexpr int kMargin = 20;
 constexpr int kHeaderHeight = 40;
-constexpr int kKeyboardHeight = 96;
-constexpr int kSideWidth = 300;
+constexpr int kStripHeight = 170;
 constexpr int kInputWidth = 180;
 
 }  // namespace
@@ -22,20 +21,20 @@ Editor::Editor(SynthProcessor& owner)
       processor_(owner),
       input_(*owner.parameters().getParameter(kInputParamId), {"Synth", "Input"}),
       keyboard_(owner.keyboardState()),
-      controls_(owner.parameters()) {
+      patch_(owner.parameters()) {
   setLookAndFeel(&lookAndFeel_);
 
   // A new editor starts with the default scope settings; match them.
   processor_.analysis().setScopeSettings(ScopeSettings{});
   scope_.onSettingsChanged = [this](const ScopeSettings& settings) { processor_.analysis().setScopeSettings(settings); };
   for (juce::Component* child : std::initializer_list<juce::Component*>{
-           &input_, &scope_, &chord_, &notes_, &keyboard_, &controls_, &spectrum_, &chroma_}) {
+           &input_, &scope_, &spectrum_, &chroma_, &chord_, &notes_, &patch_, &keyboard_}) {
     addAndMakeVisible(child);
   }
 
   setResizable(true, true);
-  setResizeLimits(860, 640, 1800, 1200);
-  setSize(1080, 760);
+  setResizeLimits(1310, 700, 1900, 1200);
+  setSize(1360, 760);
   startTimerHz(60);
 }
 
@@ -84,25 +83,20 @@ void Editor::resized() {
   input_.setBounds(header.removeFromRight(kInputWidth).withSizeKeepingCentre(kInputWidth, 30));
   area.removeFromTop(palette::gap);
 
-  // Bottom row first, then the keyboard; the scope row takes the rest.
-  auto bottom = area.removeFromBottom(juce::jmax(220, area.getHeight() * 32 / 100));
-  area.removeFromBottom(palette::gap);
-  keyboard_.setBounds(area.removeFromBottom(kKeyboardHeight));
-  area.removeFromBottom(palette::gap);
+  // The analysis strip: widths in the web page's proportions, 5:3:2:2:2.
+  auto strip = area.removeFromTop(kStripHeight);
+  const int unit = (strip.getWidth() - palette::gap * 4) / 14;
+  for (auto [view, units] : std::initializer_list<std::pair<juce::Component*, int>>{
+           {&scope_, 5}, {&spectrum_, 3}, {&chroma_, 2}, {&chord_, 2}}) {
+    view->setBounds(strip.removeFromLeft(unit * units));
+    strip.removeFromLeft(palette::gap);
+  }
+  notes_.setBounds(strip);
+  area.removeFromTop(palette::gap);
 
-  auto side = area.removeFromRight(kSideWidth);
-  area.removeFromRight(palette::gap);
-  scope_.setBounds(area);
-  chord_.setBounds(side.removeFromTop(side.getHeight() * 55 / 100));
-  side.removeFromTop(palette::gap);
-  notes_.setBounds(side);
-
-  const int unit = (bottom.getWidth() - palette::gap * 2) / 10;
-  controls_.setBounds(bottom.removeFromLeft(unit * 5));
-  bottom.removeFromLeft(palette::gap);
-  spectrum_.setBounds(bottom.removeFromLeft(unit * 3));
-  bottom.removeFromLeft(palette::gap);
-  chroma_.setBounds(bottom);
+  patch_.setBounds(area.removeFromTop(PatchPanel::kPreferredHeight));
+  area.removeFromTop(palette::gap);
+  keyboard_.setBounds(area);
 }
 
 }  // namespace polysynth::app

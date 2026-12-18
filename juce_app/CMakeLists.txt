@@ -38,14 +38,16 @@ target_sources(PolySynth PRIVATE
   ui/card.cpp
   ui/chord_readout.cpp
   ui/chroma_view.cpp
-  ui/controls.cpp
   ui/editor.cpp
+  ui/knob.cpp
   ui/keyboard_view.cpp
   ui/look_and_feel.cpp
   ui/note_list.cpp
+  ui/patch_panel.cpp
   ui/scope_view.cpp
   ui/segmented.cpp
   ui/spectrum_view.cpp
+  ui/wave_picker.cpp
 )
 
 target_include_directories(PolySynth PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

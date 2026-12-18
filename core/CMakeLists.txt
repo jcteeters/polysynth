@@ -12,6 +12,7 @@ add_library(polysynth_core STATIC
   analysis/smoothing.cpp
   analysis/spectrum.cpp
   synth/adsr.cpp
+  synth/lfo.cpp
   synth/oscillator.cpp
   synth/svf.cpp
   synth/voice.cpp

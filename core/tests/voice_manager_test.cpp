@@ -14,8 +14,8 @@ constexpr double kSampleRate = 48000.0;
 
 VoiceParams quickParams() {
   VoiceParams p;
-  p.waveform = Waveform::Sine;
-  p.envelope = {.attack = 0.001f, .decay = 0.01f, .sustain = 0.8f, .release = 0.1f};
+  p.oscillators[0].waveform = Waveform::Sine;
+  p.ampEnvelope = {.attack = 0.001f, .decay = 0.01f, .sustain = 0.8f, .release = 0.1f};
   return p;
 }
 
@@ -124,7 +124,7 @@ TEST(VoiceManager, LoweringTheLimitReleasesExtraVoices) {
 TEST(VoiceManager, MixesVoicesByAddition) {
   VoiceManager m = makeManager(8);
   VoiceParams p = quickParams();
-  p.waveform = Waveform::Square;
+  p.oscillators[0].waveform = Waveform::Square;
   m.noteOn(60, 0.5f);
   m.noteOn(72, 0.5f);
   std::vector<float> out(4800, 0.0f);

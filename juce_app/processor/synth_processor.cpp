@@ -45,7 +45,7 @@ bool SynthProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
   return outputOk && inputOk;
 }
 
-double SynthProcessor::getTailLengthSeconds() const { return spec(ParamId::Release).max; }
+double SynthProcessor::getTailLengthSeconds() const { return spec(ParamId::AmpRelease).max; }
 
 void SynthProcessor::syncParameters() {
   for (std::size_t i = 0; i < kParamCount; ++i) {

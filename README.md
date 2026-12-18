@@ -15,7 +15,7 @@ decisions made so far.
 | `core/` | The DSP core: synth, analysis, oscilloscope helpers. Plain C++20, no JUCE or platform code. |
 | `core/tests/` | GoogleTest suite for the core. |
 | `juce_app/processor/` | The JUCE AudioProcessor: MIDI, parameters, and the analysis thread. |
-| `juce_app/ui/` | The JUCE editor: oscilloscope, chord readout, keyboard, controls, spectrum, chroma. |
+| `juce_app/ui/` | The JUCE editor: oscilloscope, spectrum, chroma, chord readout, knob front panel, keyboard. |
 | `web/` | The WebAssembly module's C API, the AudioWorklet that runs it, and a Node smoke test. |
 | `scripts/` | `build-wasm.mjs`: builds the module and copies it into the portfolio site. |
 | `docs/` | Build notes. |

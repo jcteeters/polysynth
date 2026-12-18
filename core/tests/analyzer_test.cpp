@@ -133,7 +133,7 @@ TEST(Analyzer, ShowsASingleNoteByName) {
 
 TEST(Analyzer, SpectrumBandsPeakAtThePlayedNote) {
   Engine e(kSampleRate);
-  e.setParam(ParamId::Waveform, 0.0f);  // sine: one peak
+  e.setParam(oscParam(0, OscField::Wave), 0.0f);  // sine: one peak
   e.noteOn(69);
   play(e, 0.4);
   const auto& bands = e.getSpectrum();

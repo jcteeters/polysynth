@@ -54,8 +54,9 @@ actually happened.
 ## Polyphony
 
 - A fixed `std::array` of 16 voices (the limit can be lowered), so nothing
-  is allocated while playing. Each voice is oscillator → envelope × velocity,
-  and voices are mixed by adding them.
+  is allocated while playing. Each voice is its oscillators → filter →
+  amplifier envelope × velocity (see Patch structure), and voices are mixed
+  by adding them.
 - Voice stealing order: the same note (retrigger it), an idle voice, the
   quietest releasing voice, then the oldest held voice. Taking the quietest
   release first means the steal is usually inaudible; only when every voice
@@ -79,6 +80,54 @@ actually happened.
   it the digital filter falls faster than the analog one. Measuring the
   slope three to four octaves above a 100 Hz cutoff gives 12 dB.
 
+## Patch structure
+
+- Laid out like a classic analogue polysynth (Prophet-5, Juno): per voice,
+  **oscillators → mixer → low-pass filter → amplifier**, with two ADSRs, one
+  sweeping the filter cutoff and one shaping the volume, and one LFO.
+- **Four oscillator slots** per voice, each with on/off, waveform (sine,
+  saw, square, triangle or noise), octave (±2), detune (±50 cents), shape
+  and level. The UI "adds" an oscillator by
+  turning a free slot on, so the parameter list is fixed: hosts can
+  automate every slot and a saved patch restores exactly. A slot's
+  frequency is the note's times 2^(octave + cents/1200).
+- **Shape** bends each waveform, and at 0 leaves it plain:
+  - sine: phase distortion (as on Casio's CZ) squeezes the rise toward a
+    saw. Written as −cos from the trough, the slope is zero at both
+    joins, so the bent wave has no corners to alias;
+  - saw: adds a second saw half a cycle later, up to a saw an octave up
+    (the second ramp fills the first's gaps, so the peak stays at 1);
+  - square: pulse width from 50% to 5%, offset removed so the filter
+    isn't pushed off centre;
+  - triangle: moves the peak toward the end of the cycle, into a ramp;
+  - noise: a one-pole low-pass darkens it, and a gain of √((2−a)/a) puts
+    the lost power back so the level doesn't drop.
+- **Noise** is xorshift32 per oscillator, seeded from the voice's index,
+  so chords don't play the same noise in every voice and a render is still
+  repeatable.
+- **One LFO for the whole patch** (as on a Prophet-5 or Juno): sine,
+  triangle, saw, square or random (sample and hold), 0.05–20 Hz. It is
+  routed by four depth knobs, all 0 by default: pitch (vibrato, up to ±12
+  semitones), filter (±4 octaves), amp (tremolo that dips from full level)
+  and shape (added to every oscillator's shape, which makes PWM on a
+  square).
+  - Being global, it keeps every voice in step. Each voice only scales it
+    by its own **delay**: a linear fade-in from the note's start.
+  - **Key sync** restarts it when a note starts with no other key held,
+    so a phrase always begins at the same point but a chord's second note
+    doesn't jolt the first.
+  - It updates once per control chunk. Pitch, cutoff and shape step at
+    that rate, which is inaudible; the tremolo gain ramps across the chunk,
+    so a square LFO doesn't click.
+- **Filter envelope**: the cutoff is `cutoff × 2^(amount × env)`, with the
+  amount in octaves (±6), updated every 32-sample control chunk. The
+  filter clamps it to 20 Hz–0.45 × the sample rate.
+- **The default patch is a plain saw**: osc 1 only, filter fully open
+  (20 kHz, no resonance, no envelope), amp envelope 2 ms attack, full
+  sustain, 50 ms release. The volume defaults to −12 dB, not −9: with full
+  sustain a four-note square chord at −9 dB drove the `tanh` hard enough to
+  add an intermodulation note (a chord test read Am7/Eb).
+
 ## Engine API
 
 - `core/engine.hpp` is the one header the front ends include: `noteOn`,
@@ -86,14 +135,27 @@ actually happened.
   added with the analysis code.
 - `core/params.hpp` is a single table of every parameter (id, label, unit,
   range, default, integer, log scale). The JUCE parameter layout and the web
-  sliders are both generated from it, so a range is never defined twice.
+  knobs are both generated from it, so a range is never defined twice.
 - Parameter changes are smoothed (20 ms): master gain per sample, the filter
-  cutoff on a log scale every 32-sample control chunk. The chunk position
-  carries across calls, so **the output is bit-identical whatever block size
-  the host uses**; a test renders the same notes as one 4000-sample block
-  and as blocks of 1, 7, 128, 13, 512 and 3339 samples.
+  cutoff on a log scale every 32-sample control chunk.
+- **The engine always renders whole 32-sample chunks** into a small buffer
+  and hands them out, so **the output is bit-identical whatever block size
+  the host uses**; a test renders the same notes, with the LFO and filter
+  envelope moving, as one 4000-sample block and as blocks of 1, 7, 128,
+  13, 512 and 3339 samples. At first a short host block re-ran the voice
+  setup partway through a chunk, which only stayed identical while the
+  per-chunk values happened not to change. A note now starts at the next
+  chunk boundary, at most 0.7 ms late.
 - The mix goes through `tanh` after the master gain: transparent at normal
   levels, and 16 full-volume squares can't exceed ±1.
+- **Drive** (0–24 dB) pushes the mix harder into that `tanh`, squaring the
+  waves off, then divides by drive^0.6 to put most of the level back, so
+  the knob changes the tone more than the volume. At 0 dB it is the clean
+  path. The exponent came from measuring: with √drive a single note got
+  5 dB louder at full drive; at 0.6 a note and a four-note chord both stay
+  within 4 dB of clean. No single curve does better for both, since a
+  squared-off note is louder than a saw at the same peak and a chord
+  saturates sooner.
 
 ## FFT and spectrum
 
@@ -242,7 +304,9 @@ actually happened.
     keeping the one `Engine` API for both front ends was worth more.
 - **Parameters come from the core.** The APVTS layout is built from
   `kParamSpecs`, so IDs, ranges, defaults and log skews match the web
-  sliders. The only app-only parameter is the analysis source.
+  knobs. Waveforms become choice parameters and oscillator switches become
+  bool parameters, so hosts show them by name. The only app-only parameter
+  is the analysis source.
 - **Audio input.** The input bus is enabled in the Standalone app (so its
   audio settings offer a microphone) and disabled by default in a host, so
   the plugin loads as a plain instrument.
@@ -250,6 +314,15 @@ actually happened.
   rounded cards. The keyboard shows played keys filled white and detected
   notes as a ring and a dot, so a wrong detection is visible at a glance
   without colour.
+- **A knob front panel that fits one screen**, laid out like the web page:
+  the analysis strip (scope, spectrum, chroma, chord, notes), then the synth
+  panel, then the keyboard. The panel follows the signal path: oscillator
+  slots ("Add oscillator" switches the next free slot on as a saw, × turns
+  one off), filter and its envelope, amp envelope and master, then the
+  LFO. Waveforms are rows of glyph switches, like a hardware synth's wave
+  selector. Knobs are rotary `Slider`s drawn by the look and feel: drag up
+  or down, double-click to reset, and the one caption shows the label, or
+  the value while you turn it.
 
 ## WebAssembly module
 
@@ -269,7 +342,7 @@ actually happened.
   pointers are handed to JavaScript.
 - **Parameters come from the core here too.** The worklet reads the
   parameter table out of the module (`ps_param_id`, `ps_param_min`...) and
-  sends it to the page, so the web sliders can't drift from the JUCE ones.
+  sends it to the page, so the web knobs can't drift from the JUCE ones.
 - **Worklet.** Each 128-sample block it renders the synth, copies it to
   every output channel, then analyses either the synth or the audio input.
   About 60 times a second it builds a scope frame and posts a snapshot

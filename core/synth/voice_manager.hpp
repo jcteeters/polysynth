@@ -33,6 +33,7 @@ class VoiceManager {
   void render(float* out, int n, const VoiceParams& params);
 
   [[nodiscard]] int activeVoices() const;
+  [[nodiscard]] bool anyHeld() const;
   [[nodiscard]] const Voice& voice(int index) const { return voices_[static_cast<std::size_t>(index)]; }
 
  private:
