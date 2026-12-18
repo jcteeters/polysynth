@@ -148,6 +148,14 @@ actually happened.
   chunk boundary, at most 0.7 ms late.
 - The mix goes through `tanh` after the master gain: transparent at normal
   levels, and 16 full-volume squares can't exceed ±1.
+- **Drive** (0–24 dB) pushes the mix harder into that `tanh`, squaring the
+  waves off, then divides by drive^0.6 to put most of the level back, so
+  the knob changes the tone more than the volume. At 0 dB it is the clean
+  path. The exponent came from measuring: with √drive a single note got
+  5 dB louder at full drive; at 0.6 a note and a four-note chord both stay
+  within 4 dB of clean. No single curve does better for both, since a
+  squared-off note is louder than a saw at the same peak and a chord
+  saturates sooner.
 
 ## FFT and spectrum
 

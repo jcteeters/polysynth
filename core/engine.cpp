@@ -31,6 +31,7 @@ void Engine::prepare(double sampleRate) {
   chunkCoefficient_ = static_cast<float>(1.0 - std::exp(-kChunk / (kSmoothingSeconds * sampleRate)));
   smoothCutoffLog2_ = std::log2(param(ParamId::Cutoff));
   smoothGain_ = dbToGain(param(ParamId::Gain));
+  smoothDrive_ = dbToGain(param(ParamId::Drive));
   chunkRead_ = kChunk;
 }
 
@@ -103,11 +104,17 @@ void Engine::renderChunk() {
   chunk_.fill(0.0f);
   voices_.render(out, kChunk, voiceParams_);
   const float targetGain = dbToGain(param(ParamId::Gain));
+  const float targetDrive = dbToGain(param(ParamId::Drive));
   for (int i = 0; i < kChunk; ++i) {
     smoothGain_ += gainCoefficient_ * (targetGain - smoothGain_);
+    smoothDrive_ += gainCoefficient_ * (targetDrive - smoothDrive_);
     // Soft clip: transparent at normal levels, and a full chord can't
-    // exceed [-1, 1] however many voices are playing.
-    out[i] = std::tanh(out[i] * smoothGain_);
+    // exceed [-1, 1] however many voices are playing. Drive pushes the
+    // mix harder into it, adding harmonics; dividing by drive^0.6 puts
+    // most of the level back, so the knob changes the tone more than the
+    // volume (a note and a chord stay within 4 dB of clean; see the tests).
+    // At 0 dB both factors are 1: the clean path.
+    out[i] = std::tanh(out[i] * smoothGain_ * smoothDrive_) / std::pow(smoothDrive_, 0.6f);
   }
 }
 

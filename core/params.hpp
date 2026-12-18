@@ -25,7 +25,8 @@ inline constexpr int kOscFields = static_cast<int>(OscField::Count);
 
 /// Every user-facing setting, laid out like a classic polysynth:
 /// oscillators -> mixer -> low-pass filter (with its own envelope) ->
-/// amplifier envelope -> master, with one LFO for the whole patch. The JUCE parameter layout and the web
+/// amplifier envelope -> master (drive, volume), with one LFO for the
+/// whole patch. The JUCE parameter layout and the web
 /// controls are both built from `kParamSpecs`, so ranges and defaults are
 /// defined once.
 enum class ParamId : int {
@@ -49,6 +50,7 @@ enum class ParamId : int {
   LfoFilter,  // octaves the cutoff moves
   LfoAmp,     // tremolo depth, 0-1
   LfoShape,   // how far it moves every oscillator's shape, 0-1
+  Drive,   // master saturation, dB into the soft clip (0: clean)
   Gain,    // master volume, dB
   Voices,  // polyphony limit
   Count
@@ -120,6 +122,7 @@ inline constexpr std::array<ParamSpec, kParamCount> kParamSpecs{{
     {"lfo_filter", "LFO Filter", "oct", 0.0f, 4.0f, 0.0f, false, false},
     {"lfo_amp", "LFO Amp", "", 0.0f, 1.0f, 0.0f, false, false},
     {"lfo_shape", "LFO Shape", "", 0.0f, 1.0f, 0.0f, false, false},
+    {"drive", "Drive", "dB", 0.0f, 24.0f, 0.0f, false, false},
     {"gain", "Volume", "dB", -60.0f, 0.0f, -12.0f, false, false},
     {"voices", "Voices", "", 1.0f, 16.0f, 16.0f, true, false},
 }};

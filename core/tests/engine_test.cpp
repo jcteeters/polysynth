@@ -336,3 +336,56 @@ TEST(ParamSpecs, ChoiceNamesCoverEveryValue) {
   EXPECT_EQ(kOscWaveNames[static_cast<int>(Waveform::Noise)], "Noise");
   EXPECT_EQ(kLfoWaveNames[static_cast<int>(LfoWave::Random)], "Random");
 }
+
+namespace {
+
+/// Peak over RMS: about 1.41 for a sine, nearer 1 the more it is squared off.
+float crestFactor(const std::vector<float>& x) {
+  double sum = 0.0;
+  for (float s : x) sum += static_cast<double>(s) * s;
+  return peak(x) / static_cast<float>(std::sqrt(sum / static_cast<double>(x.size())));
+}
+
+/// A held note (or chord) after it settles, at `driveDb`.
+std::vector<float> driven(float driveDb, std::initializer_list<int> notes, float wave) {
+  Engine e(kSampleRate);
+  e.setParam(oscParam(0, OscField::Wave), wave);
+  e.setParam(ParamId::Drive, driveDb);
+  for (int note : notes) e.noteOn(note);
+  render(e, 4800);
+  return render(e, 9600);
+}
+
+}  // namespace
+
+TEST(Engine, DriveStartsClean) {
+  EXPECT_EQ(spec(ParamId::Drive).defaultValue, 0.0f);
+  EXPECT_NEAR(crestFactor(driven(0.0f, {69}, 0.0f)), std::sqrt(2.0f), 0.02f);  // still a sine
+}
+
+TEST(Engine, DriveSquaresOffTheWave) {
+  EXPECT_LT(crestFactor(driven(12.0f, {69}, 0.0f)), 1.35f);
+  EXPECT_LT(crestFactor(driven(24.0f, {69}, 0.0f)), 1.1f);  // nearly a square
+}
+
+TEST(Engine, DriveChangesTheToneMoreThanTheLevel) {
+  // From clean to full drive, a note and a chord stay within 4 dB. (A
+  // squared-off note is louder than a clean saw at the same peak, and a
+  // chord saturates sooner, so no single makeup curve holds both closer.)
+  for (auto notes : {std::initializer_list<int>{57}, std::initializer_list<int>{57, 60, 64, 67}}) {
+    auto level = [&](float db) {
+      const auto x = driven(db, notes, 1.0f);
+      double sum = 0.0;
+      for (float s : x) sum += static_cast<double>(s) * s;
+      return 10.0 * std::log10(sum / static_cast<double>(x.size()));
+    };
+    const double reference = level(0.0f);
+    for (float db : {6.0f, 12.0f, 18.0f, 24.0f}) {
+      EXPECT_NEAR(level(db), reference, 4.0) << db << " dB drive, " << notes.size() << " notes";
+    }
+  }
+}
+
+TEST(Engine, DrivenOutputStaysInRange) {
+  EXPECT_LE(peak(driven(24.0f, {48, 52, 55, 60, 64, 67, 72, 76}, 2.0f)), 1.0f);
+}

@@ -73,6 +73,7 @@ class Engine {
   int chunkRead_ = kChunk;       // samples of chunk_ already handed out
   float smoothCutoffLog2_ = 0.0f;  // cutoff, smoothed on a log scale
   float smoothGain_ = 0.0f;        // linear master gain, smoothed per sample
+  float smoothDrive_ = 1.0f;       // linear drive, smoothed per sample
   float gainCoefficient_ = 0.0f;
   float chunkCoefficient_ = 0.0f;
 };

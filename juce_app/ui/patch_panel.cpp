@@ -83,7 +83,7 @@ PatchPanel::PatchPanel(juce::AudioProcessorValueTreeState& parameters)
   section(1, "Filter envelope",
           {ParamId::FilterAttack, ParamId::FilterDecay, ParamId::FilterSustain, ParamId::FilterRelease});
   section(2, "Amp envelope", {ParamId::AmpAttack, ParamId::AmpDecay, ParamId::AmpSustain, ParamId::AmpRelease});
-  section(3, "Master", {ParamId::Gain, ParamId::Voices});
+  section(3, "Master", {ParamId::Drive, ParamId::Gain, ParamId::Voices});
 
   addAndMakeVisible(lfoWave_);
   knobs(lfoTiming_, {ParamId::LfoRate, ParamId::LfoDelay});
